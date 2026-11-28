@@ -125,22 +125,24 @@ export function DashboardPage() {
           {trend.length === 0 ? (
             <div className="py-12 text-center text-sm text-slate-500">No monthly trend records yet.</div>
           ) : (
-            <div className="flex h-52 items-end gap-3 pt-4">
-              {trend.map((m) => {
-                const h = Math.max(8, Math.round(((m.produced || 0) / maxTrend) * 160));
-                return (
-                  <div key={m.month} className="flex flex-1 flex-col items-center gap-1.5">
-                    <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                      {m.produced ?? 0}
-                    </span>
-                    <div
-                      style={{ height: `${h}px` }}
-                      className="w-full max-w-[44px] rounded-t-lg bg-gradient-to-t from-blue-600 to-sky-400 transition-all"
-                    />
-                    <span className="text-xs font-medium text-slate-500">{m.month}</span>
-                  </div>
-                );
-              })}
+            <div className="overflow-x-auto">
+              <div className="flex h-52 min-w-[320px] items-end gap-3 pt-4">
+                {trend.map((m) => {
+                  const h = Math.max(8, Math.round(((m.produced || 0) / maxTrend) * 160));
+                  return (
+                    <div key={m.month} className="flex flex-1 flex-col items-center gap-1.5">
+                      <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                        {m.produced ?? 0}
+                      </span>
+                      <div
+                        style={{ height: `${h}px` }}
+                        className="w-full max-w-[44px] rounded-t-lg bg-gradient-to-t from-blue-600 to-sky-400 transition-all"
+                      />
+                      <span className="text-xs font-medium text-slate-500">{m.month}</span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>

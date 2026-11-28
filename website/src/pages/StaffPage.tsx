@@ -225,53 +225,87 @@ export function StaffPage() {
           ))}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-950">
-              <tr>
-                <th className="px-4 py-3">Staff</th>
-                <th className="px-4 py-3">Role / Shift</th>
-                <th className="px-4 py-3">Today Status</th>
-                <th className="px-4 py-3 text-right">Mark Attendance</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {filtered.map((s) => {
-                const rec = todayAtt.find((a) => a.staff_id === itemId(s));
-                return (
-                  <tr key={itemId(s)}>
-                    <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
-                      {s.name} <span className="text-xs text-slate-400">({s.employee_code})</span>
-                    </td>
-                    <td className="px-4 py-3 text-slate-500">
-                      {s.role} • {s.shift || 'Morning'}
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={rec?.status || 'PENDING'} />
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="inline-flex gap-1">
-                        {(['PRESENT', 'HALF_DAY', 'ABSENT', 'LEAVE'] as const).map((st) => (
-                          <button
-                            key={st}
-                            onClick={() => markStatus(s, st)}
-                            className={`rounded-lg px-2 py-1 text-[11px] font-bold ${
-                              rec?.status === st
-                                ? 'bg-blue-600 text-white'
-                                : 'border border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300'
-                            }`}
-                          >
-                            {st.replace('_', ' ')}
-                          </button>
-                        ))}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <div className="space-y-3 md:hidden">
+            {filtered.map((s) => {
+              const rec = todayAtt.find((a) => a.staff_id === itemId(s));
+              return (
+                <div key={itemId(s)} className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <div className="font-bold text-slate-900 dark:text-white">{s.name}</div>
+                      <div className="text-xs text-slate-500">{s.employee_code} • {s.role} • {s.shift || 'Morning'}</div>
+                    </div>
+                    <StatusBadge status={rec?.status || 'PENDING'} />
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-1.5">
+                    {(['PRESENT', 'HALF_DAY', 'ABSENT', 'LEAVE'] as const).map((st) => (
+                      <button
+                        key={st}
+                        onClick={() => markStatus(s, st)}
+                        className={`rounded-lg py-1.5 text-xs font-bold ${
+                          rec?.status === st
+                            ? 'bg-blue-600 text-white'
+                            : 'border border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'
+                        }`}
+                      >
+                        {st.replace('_', ' ')}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white md:block dark:border-slate-800 dark:bg-slate-900">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-950">
+                <tr>
+                  <th className="px-4 py-3">Staff</th>
+                  <th className="px-4 py-3">Role / Shift</th>
+                  <th className="px-4 py-3">Today Status</th>
+                  <th className="px-4 py-3 text-right">Mark Attendance</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {filtered.map((s) => {
+                  const rec = todayAtt.find((a) => a.staff_id === itemId(s));
+                  return (
+                    <tr key={itemId(s)}>
+                      <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
+                        {s.name} <span className="text-xs text-slate-400">({s.employee_code})</span>
+                      </td>
+                      <td className="px-4 py-3 text-slate-500">
+                        {s.role} • {s.shift || 'Morning'}
+                      </td>
+                      <td className="px-4 py-3">
+                        <StatusBadge status={rec?.status || 'PENDING'} />
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="inline-flex gap-1">
+                          {(['PRESENT', 'HALF_DAY', 'ABSENT', 'LEAVE'] as const).map((st) => (
+                            <button
+                              key={st}
+                              onClick={() => markStatus(s, st)}
+                              className={`rounded-lg px-2 py-1 text-[11px] font-bold ${
+                                rec?.status === st
+                                  ? 'bg-blue-600 text-white'
+                                  : 'border border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300'
+                              }`}
+                            >
+                              {st.replace('_', ' ')}
+                            </button>
+                          ))}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       <Modal open={addOpen} title="Add Staff Member" onClose={() => setAddOpen(false)}>

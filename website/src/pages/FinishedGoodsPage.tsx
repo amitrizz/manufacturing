@@ -119,48 +119,78 @@ export function FinishedGoodsPage() {
       ) : filtered.length === 0 ? (
         <EmptyState title="No finished goods records" />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-950">
-              <tr>
-                <th className="px-4 py-3">Product</th>
-                <th className="px-4 py-3">Available</th>
-                <th className="px-4 py-3">Produced</th>
-                <th className="px-4 py-3">Location</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {filtered.map((fg) => (
-                <tr key={itemId(fg)}>
-                  <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
-                    {fg.product_name || fg.product_id}
-                  </td>
-                  <td className="px-4 py-3 font-bold text-emerald-600">
-                    {fg.available_quantity} {fg.unit || 'pcs'}
-                  </td>
-                  <td className="px-4 py-3 text-slate-500">{fg.produced_quantity ?? 0}</td>
-                  <td className="px-4 py-3 text-slate-500">{fg.location || 'Main Warehouse'}</td>
-                  <td className="px-4 py-3">
-                    <StatusBadge status={(fg.available_quantity || 0) > 0 ? 'READY' : 'IDLE'} />
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <button
-                      onClick={() => {
-                        setAdjustItem(fg);
-                        setAdjustQty(String(fg.available_quantity || 0));
-                      }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
-                    >
-                      <ArrowUpDown className="h-3.5 w-3.5" /> Set Qty
-                    </button>
-                  </td>
+        <>
+          <div className="space-y-3 md:hidden">
+            {filtered.map((fg) => (
+              <div key={itemId(fg)} className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <div className="font-bold text-slate-900 dark:text-white">{fg.product_name || fg.product_id}</div>
+                    <div className="text-xs text-slate-500">{fg.location || 'Main Warehouse'}</div>
+                  </div>
+                  <StatusBadge status={(fg.available_quantity || 0) > 0 ? 'READY' : 'IDLE'} />
+                </div>
+                <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 dark:border-slate-800">
+                  <span className="text-sm font-bold text-emerald-600">
+                    {fg.available_quantity} {fg.unit || 'pcs'} avail
+                  </span>
+                  <button
+                    onClick={() => {
+                      setAdjustItem(fg);
+                      setAdjustQty(String(fg.available_quantity || 0));
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
+                  >
+                    <ArrowUpDown className="h-3.5 w-3.5" /> Set Qty
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white md:block dark:border-slate-800 dark:bg-slate-900">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-950">
+                <tr>
+                  <th className="px-4 py-3">Product</th>
+                  <th className="px-4 py-3">Available</th>
+                  <th className="px-4 py-3">Produced</th>
+                  <th className="px-4 py-3">Location</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">Action</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {filtered.map((fg) => (
+                  <tr key={itemId(fg)}>
+                    <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
+                      {fg.product_name || fg.product_id}
+                    </td>
+                    <td className="px-4 py-3 font-bold text-emerald-600">
+                      {fg.available_quantity} {fg.unit || 'pcs'}
+                    </td>
+                    <td className="px-4 py-3 text-slate-500">{fg.produced_quantity ?? 0}</td>
+                    <td className="px-4 py-3 text-slate-500">{fg.location || 'Main Warehouse'}</td>
+                    <td className="px-4 py-3">
+                      <StatusBadge status={(fg.available_quantity || 0) > 0 ? 'READY' : 'IDLE'} />
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        onClick={() => {
+                          setAdjustItem(fg);
+                          setAdjustQty(String(fg.available_quantity || 0));
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                      >
+                        <ArrowUpDown className="h-3.5 w-3.5" /> Set Qty
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       <Modal open={intakeOpen} title="Intake Finished Goods" onClose={() => setIntakeOpen(false)}>

@@ -25,9 +25,12 @@ import {
   X,
   Server,
   AlertTriangle,
+  Download,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { api, getApiBaseUrl, PRESET_API_URLS, setApiBaseUrl, itemId } from '../api/client';
+import { api, getApiBaseUrl, PRESET_API_URLS, setApiBaseUrl } from '../api/client';
+import { usePwaInstall } from '../hooks/usePwaInstall';
+import { InstallGuideModal } from './InstallPromptModal';
 import { Modal } from './ui';
 
 interface NavItem {
@@ -99,6 +102,8 @@ export function Layout() {
   const [serverModal, setServerModal] = useState(false);
   const [customUrl, setCustomUrl] = useState(getApiBaseUrl());
   const [pingStatus, setPingStatus] = useState<string | null>(null);
+  const [bannerDismissed, setBannerDismissed] = useState(() => sessionStorage.getItem('mfg_install_dismissed') === '1');
+  const { isInstalled, isIos, guideOpen, setGuideOpen, triggerInstall } = usePwaInstall();
 
   const runGlobalSearch = async (q: string) => {
     setSearchTerm(q);
@@ -317,7 +322,18 @@ export function Layout() {
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            {!isInstalled && (
+              <button
+                onClick={triggerInstall}
+                className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-blue-700"
+                title="Install Web App"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span className="hidden xs:inline sm:inline">Install App</span>
+              </button>
+            )}
+
             <button
               onClick={() => setServerModal(true)}
               className="hidden items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 sm:flex dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
@@ -345,12 +361,71 @@ export function Layout() {
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6">
+        <main className="flex-1 overflow-y-auto p-3.5 pb-24 sm:p-6 lg:pb-6">
           <div className="mx-auto max-w-7xl">
+            {!isInstalled && !bannerDismissed && (
+              <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs sm:hidden dark:border-blue-900 dark:bg-blue-950/40">
+                <div className="min-w-0">
+                  <div className="font-bold text-slate-900 dark:text-white">Install Manufacturing ERP App</div>
+                  <div className="truncate text-[11px] text-slate-600 dark:text-slate-300">
+                    Add to Home Screen for full-screen mobile experience
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    onClick={triggerInstall}
+                    className="rounded-lg bg-blue-600 px-3 py-1.5 font-bold text-white"
+                  >
+                    Install
+                  </button>
+                  <button
+                    onClick={() => {
+                      sessionStorage.setItem('mfg_install_dismissed', '1');
+                      setBannerDismissed(true);
+                    }}
+                    className="rounded-lg p-1 text-slate-400 hover:text-slate-600"
+                    aria-label="Dismiss"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            )}
             <Outlet />
           </div>
         </main>
+
+        {/* Mobile Bottom Navigation Bar */}
+        <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden dark:border-slate-800 dark:bg-slate-900/95">
+          {[
+            { to: '/dashboard', label: 'Home', icon: <LayoutDashboard className="h-5 w-5" /> },
+            { to: '/tasks', label: 'Tasks', icon: <CheckSquare className="h-5 w-5" /> },
+            { to: '/production', label: 'Floor', icon: <Factory className="h-5 w-5" /> },
+          ].map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                `flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-semibold ${
+                  isActive ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'
+                }`
+              }
+            >
+              {item.icon}
+              <span>{item.label}</span>
+            </NavLink>
+          ))}
+          <button
+            onClick={() => setSidebarOpen(true)}
+            className="flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400"
+          >
+            <Menu className="h-5 w-5" />
+            <span>Modules</span>
+          </button>
+        </nav>
       </div>
+
+      <InstallGuideModal open={guideOpen} onClose={() => setGuideOpen(false)} isIos={isIos} />
 
       {/* Global Search Modal */}
       <Modal open={searchOpen} title="Global ERP Search" onClose={() => setSearchOpen(false)}>

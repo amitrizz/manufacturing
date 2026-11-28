@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Eye, Trash2, CheckCheck, CreditCard, Zap, RefreshCw } from 'lucide-react';
+import { Plus, Eye, Trash2, CheckCheck, CreditCard, Zap, RefreshCw, Download } from 'lucide-react';
 import { api, getApiBaseUrl, itemId, setApiBaseUrl, uid } from '../api/client';
 import { useApp } from '../context/AppContext';
+import { usePwaInstall } from '../hooks/usePwaInstall';
+import { InstallGuideModal } from '../components/InstallPromptModal';
 import { EmptyState, LoadingState, Modal, PageHeader, StatusBadge, formatDateTime } from '../components/ui';
 import type { CompanyRole, NotificationItem } from '../types/erp';
 
@@ -118,7 +120,7 @@ export function RolesPage() {
           />
           <div className="grid grid-cols-2 gap-2">
             {ALL_PERMS.map((p) => (
-              <label key={p} className="flex items-center gap-2 text-xs">
+              <label key={p} className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-200">
                 <input
                   type="checkbox"
                   checked={perms.includes(p)}
@@ -177,7 +179,7 @@ export function NotificationsPage() {
         actions={
           <button
             onClick={markAllRead}
-            className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900"
+            className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
           >
             <CheckCheck className="h-4 w-4" /> Mark All Read
           </button>
@@ -222,6 +224,7 @@ export function SettingsPage() {
   const { company, user, subscription, refreshSubscription, toast } = useApp();
   const [apiUrl, setApiUrl] = useState(getApiBaseUrl());
   const [busy, setBusy] = useState(false);
+  const { isInstalled, isIos, guideOpen, setGuideOpen, triggerInstall } = usePwaInstall();
 
   const handleSaveApi = async () => {
     setApiBaseUrl(apiUrl);
@@ -345,7 +348,7 @@ export function SettingsPage() {
             </button>
           </div>
 
-          <div className="mt-5 border-t border-slate-100 pt-4 dark:border-slate-800">
+          <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
             <button
               disabled={busy}
               onClick={handleResetDemo}
@@ -353,9 +356,19 @@ export function SettingsPage() {
             >
               <RefreshCw className="h-4 w-4" /> Reset & Re-Seed Demo Data
             </button>
+            {!isInstalled && (
+              <button
+                onClick={triggerInstall}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700"
+              >
+                <Download className="h-4 w-4" /> Install Web App
+              </button>
+            )}
           </div>
         </div>
       </div>
+
+      <InstallGuideModal open={guideOpen} onClose={() => setGuideOpen(false)} isIos={isIos} />
     </div>
   );
 }

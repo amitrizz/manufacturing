@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Factory, Server, Shield, UserCheck, Building2 } from 'lucide-react';
+import { Factory, Server, Shield, UserCheck, Building2, Download } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { api, getApiBaseUrl, PRESET_API_URLS, setApiBaseUrl } from '../api/client';
+import { usePwaInstall } from '../hooks/usePwaInstall';
+import { InstallGuideModal } from '../components/InstallPromptModal';
 import { Modal } from '../components/ui';
 
 type AuthTab = 'admin' | 'staff' | 'register';
@@ -35,6 +37,7 @@ export function LoginPage() {
   const [serverOpen, setServerOpen] = useState(false);
   const [apiUrl, setApiUrl] = useState(getApiBaseUrl());
   const [pingResult, setPingResult] = useState<string | null>(null);
+  const { isInstalled, isIos, guideOpen, setGuideOpen, triggerInstall } = usePwaInstall();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -269,7 +272,7 @@ export function LoginPage() {
             <button
               disabled={loading}
               type="submit"
-              className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-bold text-white shadow-lg shadow-blue-600/25 hover:bg-blue-700 disabled:opacity-60"
+              className="w-full rounded-xl bg-blue-600 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 hover:bg-blue-700 disabled:opacity-60"
             >
               {loading
                 ? 'Connecting...'
@@ -278,8 +281,21 @@ export function LoginPage() {
                 : 'Sign In to Web ERP'}
             </button>
           </form>
+
+          {!isInstalled && (
+            <button
+              type="button"
+              onClick={triggerInstall}
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800/70 py-2.5 text-xs font-semibold text-slate-200 hover:bg-slate-800"
+            >
+              <Download className="h-4 w-4 text-blue-400" />
+              Download / Install Web App
+            </button>
+          )}
         </div>
       </div>
+
+      <InstallGuideModal open={guideOpen} onClose={() => setGuideOpen(false)} isIos={isIos} />
 
       <Modal open={serverOpen} title="Backend API Endpoint" onClose={() => setServerOpen(false)}>
         <div className="space-y-3">

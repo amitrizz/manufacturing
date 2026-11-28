@@ -300,7 +300,7 @@ export function ProductionPage() {
       </div>
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+        <div className="inline-flex max-w-full overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
           {[
             { id: 'orders' as const, label: 'Work Orders' },
             { id: 'plans' as const, label: 'Production Plans' },
@@ -309,7 +309,7 @@ export function ProductionPage() {
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
-              className={`rounded-lg px-4 py-1.5 text-sm font-semibold ${
+              className={`shrink-0 rounded-lg px-3.5 py-1.5 text-sm font-semibold ${
                 tab === t.id ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300'
               }`}
             >
@@ -346,72 +346,136 @@ export function ProductionPage() {
         filteredOrders.length === 0 ? (
           <EmptyState title="No production orders found" />
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-950">
-                <tr>
-                  <th className="px-4 py-3">Order #</th>
-                  <th className="px-4 py-3">Product</th>
-                  <th className="px-4 py-3">Progress</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">QC</th>
-                  <th className="px-4 py-3">Priority</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {filteredOrders.map((o) => {
-                  const pct = o.target_quantity > 0 ? Math.min(100, Math.round((o.produced_quantity / o.target_quantity) * 100)) : 0;
-                  const prodName = o.product_name || productMap[o.product_id]?.name || o.product_id;
-                  return (
-                    <tr key={itemId(o)}>
-                      <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">{o.order_number}</td>
-                      <td className="px-4 py-3 text-slate-700 dark:text-slate-300">{prodName}</td>
-                      <td className="px-4 py-3">
-                        <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          {o.produced_quantity} / {o.target_quantity} ({pct}%)
-                        </div>
-                        <div className="mt-1 h-1.5 w-28 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-                          <div className="h-full bg-blue-600" style={{ width: `${pct}%` }} />
-                        </div>
-                      </td>
-                      <td className="px-4 py-3"><StatusBadge status={o.status} /></td>
-                      <td className="px-4 py-3"><StatusBadge status={o.qc_status || 'PENDING'} /></td>
-                      <td className="px-4 py-3"><StatusBadge status={o.priority} /></td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          {o.status === 'PENDING' && (
-                            <button
-                              onClick={() => handleStartOrder(o)}
-                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700"
-                            >
-                              <Play className="h-3 w-3" /> Start
-                            </button>
-                          )}
-                          {o.status === 'IN_PROGRESS' && (
-                            <button
-                              onClick={() => setRecordOrder(o)}
-                              className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-blue-700"
-                            >
-                              <ClipboardCheck className="h-3 w-3" /> Record Output
-                            </button>
-                          )}
-                          {(o.status === 'PENDING' || o.status === 'CANCELLED') && (
-                            <button
-                              onClick={() => handleDeleteOrder(o)}
-                              className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <>
+            {/* Mobile Card List */}
+            <div className="space-y-3 md:hidden">
+              {filteredOrders.map((o) => {
+                const pct = o.target_quantity > 0 ? Math.min(100, Math.round((o.produced_quantity / o.target_quantity) * 100)) : 0;
+                const prodName = o.product_name || productMap[o.product_id]?.name || o.product_id;
+                return (
+                  <div
+                    key={itemId(o)}
+                    className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="font-bold text-slate-900 dark:text-white">{o.order_number}</div>
+                        <div className="text-sm text-slate-500">{prodName}</div>
+                      </div>
+                      <StatusBadge status={o.status} />
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <StatusBadge status={o.qc_status || 'PENDING'} />
+                      <StatusBadge status={o.priority} />
+                    </div>
+                    <div className="mt-3">
+                      <div className="flex justify-between text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        <span>Progress</span>
+                        <span>{o.produced_quantity} / {o.target_quantity} ({pct}%)</span>
+                      </div>
+                      <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                        <div className="h-full bg-blue-600" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                    <div className="mt-3 flex items-center justify-end gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                      {o.status === 'PENDING' && (
+                        <button
+                          onClick={() => handleStartOrder(o)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white"
+                        >
+                          <Play className="h-3.5 w-3.5" /> Start
+                        </button>
+                      )}
+                      {o.status === 'IN_PROGRESS' && (
+                        <button
+                          onClick={() => setRecordOrder(o)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white"
+                        >
+                          <ClipboardCheck className="h-3.5 w-3.5" /> Record Output
+                        </button>
+                      )}
+                      {(o.status === 'PENDING' || o.status === 'CANCELLED') && (
+                        <button
+                          onClick={() => handleDeleteOrder(o)}
+                          className="rounded-lg p-1.5 text-slate-400 hover:text-rose-600"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white md:block dark:border-slate-800 dark:bg-slate-900">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-950">
+                  <tr>
+                    <th className="px-4 py-3">Order #</th>
+                    <th className="px-4 py-3">Product</th>
+                    <th className="px-4 py-3">Progress</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3">QC</th>
+                    <th className="px-4 py-3">Priority</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {filteredOrders.map((o) => {
+                    const pct = o.target_quantity > 0 ? Math.min(100, Math.round((o.produced_quantity / o.target_quantity) * 100)) : 0;
+                    const prodName = o.product_name || productMap[o.product_id]?.name || o.product_id;
+                    return (
+                      <tr key={itemId(o)}>
+                        <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">{o.order_number}</td>
+                        <td className="px-4 py-3 text-slate-700 dark:text-slate-300">{prodName}</td>
+                        <td className="px-4 py-3">
+                          <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                            {o.produced_quantity} / {o.target_quantity} ({pct}%)
+                          </div>
+                          <div className="mt-1 h-1.5 w-28 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                            <div className="h-full bg-blue-600" style={{ width: `${pct}%` }} />
+                          </div>
+                        </td>
+                        <td className="px-4 py-3"><StatusBadge status={o.status} /></td>
+                        <td className="px-4 py-3"><StatusBadge status={o.qc_status || 'PENDING'} /></td>
+                        <td className="px-4 py-3"><StatusBadge status={o.priority} /></td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            {o.status === 'PENDING' && (
+                              <button
+                                onClick={() => handleStartOrder(o)}
+                                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700"
+                              >
+                                <Play className="h-3 w-3" /> Start
+                              </button>
+                            )}
+                            {o.status === 'IN_PROGRESS' && (
+                              <button
+                                onClick={() => setRecordOrder(o)}
+                                className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-blue-700"
+                              >
+                                <ClipboardCheck className="h-3 w-3" /> Record Output
+                              </button>
+                            )}
+                            {(o.status === 'PENDING' || o.status === 'CANCELLED') && (
+                              <button
+                                onClick={() => handleDeleteOrder(o)}
+                                className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )
       ) : tab === 'plans' ? (
         plans.length === 0 ? (

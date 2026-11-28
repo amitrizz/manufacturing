@@ -140,7 +140,7 @@ export function QualityPage() {
         <KpiCard label="Open Rework" value={reworks.filter((r) => r.status !== 'COMPLETED').length} tone="rose" />
       </div>
 
-      <div className="mb-4 inline-flex rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+      <div className="mb-4 inline-flex max-w-full overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
         {[
           { id: 'waiting' as const, label: `Waiting QC (${waitingOrders.length})` },
           { id: 'history' as const, label: `Inspections (${inspections.length})` },
@@ -149,7 +149,7 @@ export function QualityPage() {
           <button
             key={t.id}
             onClick={() => setTab(t.id)}
-            className={`rounded-lg px-4 py-1.5 text-sm font-semibold ${
+            className={`shrink-0 rounded-lg px-3.5 py-1.5 text-sm font-semibold ${
               tab === t.id ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300'
             }`}
           >
