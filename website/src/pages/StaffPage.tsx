@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Plus, UserCheck, CheckSquare, Download, Trash2, Calendar } from 'lucide-react';
 import { api, itemId, uid } from '../api/client';
 import { useApp } from '../context/AppContext';
-import { EmptyState, KpiCard, LoadingState, Modal, PageHeader, StatusBadge, downloadCsv } from '../components/ui';
+import { EmptyState, LoadingState, Modal, PageHeader, StatusBadge, downloadCsv } from '../components/ui';
 import type { StaffAttendance, StaffMember } from '../types/erp';
 
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -223,26 +223,6 @@ export function StaffPage() {
           </div>
         }
       />
-
-      <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <KpiCard label="Total Workforce" value={staff.length} tone="blue" />
-        <KpiCard
-          label={tab === 'monthly' ? `Present (${formatMonthLabel(selectedMonth)})` : `Present (${selectedDate})`}
-          value={tab === 'monthly' ? monthRecords.filter((r) => r.status === 'PRESENT').length : presentCount}
-          tone="emerald"
-        />
-        <KpiCard
-          label={tab === 'monthly' ? 'Half / Absent / Leave' : 'Selected Date'}
-          value={
-            tab === 'monthly'
-              ? `${monthRecords.filter((r) => r.status === 'HALF_DAY').length} / ${
-                  monthRecords.filter((r) => r.status === 'ABSENT').length
-                } / ${monthRecords.filter((r) => r.status === 'LEAVE').length}`
-              : selectedDate
-          }
-          tone="indigo"
-        />
-      </div>
 
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
