@@ -46,7 +46,7 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 // Global Rate Limiting
 const isDev = process.env.NODE_ENV !== 'production';
 const rateLimitWindowMs = parseInt(process.env.RATE_LIMIT_WINDOW_MS) || (isDev ? 60 * 1000 : 15 * 60 * 1000); // 1 min dev, 15 min prod
-const rateLimitMaxRequests = parseInt(process.env.RATE_LIMIT_MAX_REQUESTS) || (isDev ? 1000 : 100); // 1000 dev, 100 prod
+const rateLimitMaxRequests = parseInt(process.env.RATE_LIMIT_MAX_REQUESTS) || (isDev ? 2000 : 1000); // 2000 dev, 1000 prod
 app.use(createRateLimiter(rateLimitWindowMs, rateLimitMaxRequests));
 
 // Tenant extraction
