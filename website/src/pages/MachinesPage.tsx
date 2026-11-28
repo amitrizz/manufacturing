@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Plus, AlertOctagon, Trash2, Edit2 } from 'lucide-react';
 import { api, itemId, uid } from '../api/client';
 import { useApp } from '../context/AppContext';
-import { EmptyState, KpiCard, LoadingState, Modal, PageHeader, StatusBadge } from '../components/ui';
+import { EmptyState, KpiCard, LoadingState, Modal, PageHeader, SearchFilterBar, StatusBadge } from '../components/ui';
 import type { Machine, StaffMember } from '../types/erp';
 
 export function MachinesPage() {
@@ -157,46 +157,37 @@ export function MachinesPage() {
       <PageHeader
         title="Machines Fleet"
         subtitle="Monitor machine states, assign operators, and log breakdowns"
-        actions={
-          <button
-            onClick={openCreate}
-            className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
-          >
-            <Plus className="h-4 w-4" /> Add Machine
-          </button>
-        }
       />
 
-      <div className="mb-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
         <KpiCard label="Total Machines" value={machines.length} tone="blue" />
         <KpiCard label="Running" value={machines.filter((m) => m.status === 'RUNNING').length} tone="emerald" />
         <KpiCard label="Idle" value={machines.filter((m) => m.status === 'IDLE').length} tone="slate" />
         <KpiCard label="Breakdown" value={machines.filter((m) => m.status === 'BREAKDOWN').length} tone="rose" />
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1.5">
-          {['ALL', 'RUNNING', 'IDLE', 'BREAKDOWN', 'MAINTENANCE'].map((s) => (
-            <button
-              key={s}
-              onClick={() => setStatusFilter(s)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                statusFilter === s
-                  ? 'bg-blue-600 text-white'
-                  : 'border border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
-              }`}
-            >
-              {s}
-            </button>
-          ))}
-        </div>
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search machine or operator..."
-          className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-        />
-      </div>
+      <SearchFilterBar
+        search={search}
+        onSearchChange={setSearch}
+        placeholder="Search machine or operator..."
+        action={
+          <button
+            onClick={openCreate}
+            className="flex items-center gap-1 rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700 sm:text-sm"
+          >
+            <Plus className="h-4 w-4" /> Add Machine
+          </button>
+        }
+        filterOptions={[
+          { value: 'ALL', label: 'All' },
+          { value: 'RUNNING', label: 'Running' },
+          { value: 'IDLE', label: 'Idle' },
+          { value: 'BREAKDOWN', label: 'Breakdown' },
+          { value: 'MAINTENANCE', label: 'Maintenance' },
+        ]}
+        activeFilter={statusFilter}
+        onFilterChange={setStatusFilter}
+      />
 
       {loading ? (
         <LoadingState />

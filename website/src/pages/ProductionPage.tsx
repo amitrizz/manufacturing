@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Play, Plus, Trash2, ClipboardCheck } from 'lucide-react';
 import { api, itemId, uid } from '../api/client';
 import { useApp } from '../context/AppContext';
-import { EmptyState, KpiCard, LoadingState, Modal, PageHeader, StatusBadge, formatDate } from '../components/ui';
+import { EmptyState, KpiCard, LoadingState, Modal, PageHeader, SearchFilterBar, StatusBadge, formatDate } from '../components/ui';
 import type { Bom, BomItem, Machine, Material, Product, ProductionOrder, ProductionPlan } from '../types/erp';
 
 export function ProductionPage() {
@@ -299,46 +299,41 @@ export function ProductionPage() {
         <KpiCard label="Plans" value={plans.length} tone="indigo" />
       </div>
 
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="inline-flex max-w-full overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
-          {[
-            { id: 'orders' as const, label: 'Work Orders' },
-            { id: 'plans' as const, label: 'Production Plans' },
-            { id: 'floor' as const, label: 'Floor & Shifts' },
-          ].map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`shrink-0 rounded-lg px-3.5 py-1.5 text-sm font-semibold ${
-                tab === t.id ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {tab === 'orders' && (
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-            >
-              <option value="ALL">All Status</option>
-              <option value="PENDING">Pending</option>
-              <option value="IN_PROGRESS">In Progress</option>
-              <option value="COMPLETED">Completed</option>
-            </select>
-          )}
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search order or product..."
-            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-          />
-        </div>
+      <div className="mb-3 inline-flex max-w-full overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+        {[
+          { id: 'orders' as const, label: 'Work Orders' },
+          { id: 'plans' as const, label: 'Production Plans' },
+          { id: 'floor' as const, label: 'Floor & Shifts' },
+        ].map((t) => (
+          <button
+            key={t.id}
+            onClick={() => setTab(t.id)}
+            className={`shrink-0 rounded-lg px-3.5 py-1.5 text-sm font-semibold ${
+              tab === t.id ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
+
+      <SearchFilterBar
+        search={search}
+        onSearchChange={setSearch}
+        placeholder="Search order or product..."
+        filterOptions={
+          tab === 'orders'
+            ? [
+                { value: 'ALL', label: 'All Status' },
+                { value: 'PENDING', label: 'Pending' },
+                { value: 'IN_PROGRESS', label: 'In Progress' },
+                { value: 'COMPLETED', label: 'Completed' },
+              ]
+            : undefined
+        }
+        activeFilter={statusFilter}
+        onFilterChange={setStatusFilter}
+      />
 
       {loading ? (
         <LoadingState />

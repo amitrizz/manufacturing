@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Plus, Truck, CheckCircle2 } from 'lucide-react';
 import { api, itemId, uid } from '../api/client';
 import { useApp } from '../context/AppContext';
-import { EmptyState, KpiCard, LoadingState, Modal, PageHeader, StatusBadge, formatDate } from '../components/ui';
+import { EmptyState, KpiCard, LoadingState, Modal, PageHeader, SearchFilterBar, StatusBadge, formatDate } from '../components/ui';
 import type { Customer, DispatchOrder, FinishedGood } from '../types/erp';
 
 export function DispatchPage() {
@@ -13,6 +13,7 @@ export function DispatchPage() {
   const [finishedGoods, setFinishedGoods] = useState<FinishedGood[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [search, setSearch] = useState('');
 
   const [createOpen, setCreateOpen] = useState(false);
   const [customerId, setCustomerId] = useState('');
@@ -150,7 +151,13 @@ export function DispatchPage() {
     }
   };
 
-  const filtered = orders.filter((o) => statusFilter === 'ALL' || o.status === statusFilter);
+  const filtered = orders.filter((o) => {
+    if (statusFilter !== 'ALL' && o.status !== statusFilter) return false;
+    if (search && !`${o.dispatch_number} ${o.customer_name || ''} ${o.product_name || ''}`.toLowerCase().includes(search.toLowerCase())) {
+      return false;
+    }
+    return true;
+  });
 
   return (
     <div>
@@ -182,44 +189,40 @@ export function DispatchPage() {
         <KpiCard label="Clients" value={customers.length} tone="amber" />
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
-          <button
-            onClick={() => setTab('orders')}
-            className={`rounded-lg px-4 py-1.5 text-sm font-semibold ${
-              tab === 'orders' ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300'
-            }`}
-          >
-            Dispatch Orders
-          </button>
-          <button
-            onClick={() => setTab('customers')}
-            className={`rounded-lg px-4 py-1.5 text-sm font-semibold ${
-              tab === 'customers' ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300'
-            }`}
-          >
-            Customers
-          </button>
-        </div>
-
-        {tab === 'orders' && (
-          <div className="flex flex-wrap gap-1.5">
-            {['ALL', 'READY', 'DISPATCHED', 'DELIVERED'].map((s) => (
-              <button
-                key={s}
-                onClick={() => setStatusFilter(s)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                  statusFilter === s
-                    ? 'bg-blue-600 text-white'
-                    : 'border border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
-                }`}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-        )}
+      <div className="mb-3 inline-flex rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+        <button
+          onClick={() => setTab('orders')}
+          className={`rounded-lg px-4 py-1.5 text-sm font-semibold ${
+            tab === 'orders' ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300'
+          }`}
+        >
+          Dispatch Orders
+        </button>
+        <button
+          onClick={() => setTab('customers')}
+          className={`rounded-lg px-4 py-1.5 text-sm font-semibold ${
+            tab === 'customers' ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300'
+          }`}
+        >
+          Customers
+        </button>
       </div>
+
+      {tab === 'orders' && (
+        <SearchFilterBar
+          search={search}
+          onSearchChange={setSearch}
+          placeholder="Search challan, customer, or product..."
+          filterOptions={[
+            { value: 'ALL', label: 'All' },
+            { value: 'READY', label: 'Ready' },
+            { value: 'DISPATCHED', label: 'Dispatched' },
+            { value: 'DELIVERED', label: 'Delivered' },
+          ]}
+          activeFilter={statusFilter}
+          onFilterChange={setStatusFilter}
+        />
+      )}
 
       {loading ? (
         <LoadingState />

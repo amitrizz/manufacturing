@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Plus, CheckCircle, Trash2 } from 'lucide-react';
 import { api, itemId, uid } from '../api/client';
 import { useApp } from '../context/AppContext';
-import { EmptyState, KpiCard, LoadingState, Modal, PageHeader, StatusBadge, formatDateTime } from '../components/ui';
+import { EmptyState, KpiCard, LoadingState, Modal, PageHeader, SearchFilterBar, StatusBadge, formatDateTime } from '../components/ui';
 import type { Machine, MaintenanceOrder } from '../types/erp';
 
 export function MaintenancePage() {
@@ -121,46 +121,37 @@ export function MaintenancePage() {
       <PageHeader
         title="Maintenance Orders"
         subtitle="Preventive schedules, breakdown tickets, and repair resolutions"
-        actions={
-          <button
-            onClick={() => setCreateOpen(true)}
-            className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
-          >
-            <Plus className="h-4 w-4" /> New Ticket
-          </button>
-        }
       />
 
-      <div className="mb-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
         <KpiCard label="Total Tickets" value={tickets.length} tone="blue" />
         <KpiCard label="Open" value={tickets.filter((t) => t.status !== 'COMPLETED').length} tone="amber" />
         <KpiCard label="Breakdowns" value={tickets.filter((t) => t.type === 'BREAKDOWN').length} tone="rose" />
         <KpiCard label="Completed" value={tickets.filter((t) => t.status === 'COMPLETED').length} tone="emerald" />
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1.5">
-          {['ALL', 'OPEN', 'BREAKDOWN', 'PREVENTIVE', 'COMPLETED'].map((f) => (
-            <button
-              key={f}
-              onClick={() => setFilter(f)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                filter === f
-                  ? 'bg-blue-600 text-white'
-                  : 'border border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
-              }`}
-            >
-              {f}
-            </button>
-          ))}
-        </div>
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search ticket, machine, or issue..."
-          className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-        />
-      </div>
+      <SearchFilterBar
+        search={search}
+        onSearchChange={setSearch}
+        placeholder="Search ticket, machine, or issue..."
+        action={
+          <button
+            onClick={() => setCreateOpen(true)}
+            className="flex items-center gap-1 rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700 sm:text-sm"
+          >
+            <Plus className="h-4 w-4" /> New Ticket
+          </button>
+        }
+        filterOptions={[
+          { value: 'ALL', label: 'All' },
+          { value: 'OPEN', label: 'Open' },
+          { value: 'BREAKDOWN', label: 'Breakdown' },
+          { value: 'PREVENTIVE', label: 'Preventive' },
+          { value: 'COMPLETED', label: 'Completed' },
+        ]}
+        activeFilter={filter}
+        onFilterChange={setFilter}
+      />
 
       {loading ? (
         <LoadingState />

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Plus, ArrowUpDown, Trash2 } from 'lucide-react';
 import { api, itemId, uid } from '../api/client';
 import { useApp } from '../context/AppContext';
-import { EmptyState, KpiCard, LoadingState, Modal, PageHeader, StatusBadge, formatDateTime } from '../components/ui';
+import { EmptyState, KpiCard, LoadingState, Modal, PageHeader, SearchFilterBar, StatusBadge, formatDateTime } from '../components/ui';
 import type { Material } from '../types/erp';
 
 export function InventoryPage() {
@@ -136,48 +136,40 @@ export function InventoryPage() {
         <KpiCard label="Ledger Movements" value={transactions.length} tone="emerald" />
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
-            <button
-              onClick={() => setTab('materials')}
-              className={`rounded-lg px-4 py-1.5 text-sm font-semibold ${
-                tab === 'materials' ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              Materials
-            </button>
-            <button
-              onClick={() => setTab('ledger')}
-              className={`rounded-lg px-4 py-1.5 text-sm font-semibold ${
-                tab === 'ledger' ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              Stock Ledger
-            </button>
-          </div>
-
-          {tab === 'materials' && (
-            <button
-              onClick={() => setLowStockOnly((v) => !v)}
-              className={`rounded-xl border px-3 py-2 text-xs font-semibold ${
-                lowStockOnly
-                  ? 'border-rose-600 bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
-                  : 'border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
-              }`}
-            >
-              Low Stock Only ({lowCount})
-            </button>
-          )}
-        </div>
-
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search material code or name..."
-          className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-        />
+      <div className="mb-3 inline-flex rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+        <button
+          onClick={() => setTab('materials')}
+          className={`rounded-lg px-4 py-1.5 text-sm font-semibold ${
+            tab === 'materials' ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300'
+          }`}
+        >
+          Materials
+        </button>
+        <button
+          onClick={() => setTab('ledger')}
+          className={`rounded-lg px-4 py-1.5 text-sm font-semibold ${
+            tab === 'ledger' ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300'
+          }`}
+        >
+          Stock Ledger
+        </button>
       </div>
+
+      <SearchFilterBar
+        search={search}
+        onSearchChange={setSearch}
+        placeholder="Search material code or name..."
+        filterOptions={
+          tab === 'materials'
+            ? [
+                { value: 'ALL', label: 'All Materials' },
+                { value: 'LOW', label: `Low Stock Only (${lowCount})` },
+              ]
+            : undefined
+        }
+        activeFilter={lowStockOnly ? 'LOW' : 'ALL'}
+        onFilterChange={(v) => setLowStockOnly(v === 'LOW')}
+      />
 
       {loading ? (
         <LoadingState />
