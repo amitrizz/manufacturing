@@ -537,49 +537,76 @@ export function StaffPage() {
       <Modal open={addOpen} title="Add Staff Member" onClose={() => setAddOpen(false)}>
         <form onSubmit={handleAdd} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Employee Code
+              </label>
+              <input
+                placeholder="e.g. EMP-010"
+                value={empCode}
+                onChange={(e) => setEmpCode(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Login PIN
+              </label>
+              <input
+                placeholder="e.g. 1234"
+                value={pin}
+                onChange={(e) => setPin(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+              Full Name *
+            </label>
             <input
-              placeholder="Employee Code (EMP-010)"
-              value={empCode}
-              onChange={(e) => setEmpCode(e.target.value)}
-              className="rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            />
-            <input
-              placeholder="PIN (1234)"
-              value={pin}
-              onChange={(e) => setPin(e.target.value)}
-              className="rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              required
+              placeholder="Enter staff full name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           </div>
-          <input
-            required
-            placeholder="Full Name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-          />
           <div className="grid grid-cols-2 gap-3">
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              className="rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            >
-              <option value="OPERATOR">OPERATOR</option>
-              <option value="SUPERVISOR">SUPERVISOR</option>
-              <option value="QA_INSPECTOR">QA_INSPECTOR</option>
-              <option value="STORE_MANAGER">STORE_MANAGER</option>
-              <option value="MANAGER">MANAGER</option>
-            </select>
-            <select
-              value={shift}
-              onChange={(e) => setShift(e.target.value)}
-              className="rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            >
-              <option>Morning</option>
-              <option>Evening</option>
-              <option>Night</option>
-            </select>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Role
+              </label>
+              <select
+                value={role}
+                onChange={(e) => setRole(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              >
+                <option value="OPERATOR">Operator</option>
+                <option value="SUPERVISOR">Supervisor</option>
+                <option value="QA_INSPECTOR">QA Inspector</option>
+                <option value="STORE_MANAGER">Store Manager</option>
+                <option value="MANAGER">Manager</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Shift
+              </label>
+              <select
+                value={shift}
+                onChange={(e) => setShift(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              >
+                <option value="Morning">Morning</option>
+                <option value="Evening">Evening</option>
+                <option value="Night">Night</option>
+              </select>
+            </div>
           </div>
-          <button className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-bold text-white">Save Staff</button>
+          <button className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-bold text-white hover:bg-blue-700">
+            Save Staff Member
+          </button>
         </form>
       </Modal>
     </div>
