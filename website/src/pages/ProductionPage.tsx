@@ -3,7 +3,7 @@ import { Play, Plus, Trash2, ClipboardCheck } from 'lucide-react';
 import { api, itemId, uid } from '../api/client';
 import { useApp } from '../context/AppContext';
 import { EmptyState, KpiCard, LoadingState, Modal, PageHeader, SearchFilterBar, StatusBadge, formatDate } from '../components/ui';
-import type { Bom, BomItem, Machine, Material, Product, ProductionOrder, ProductionPlan } from '../types/erp';
+import type { Bom, BomItem, Machine, Material, Product, ProductionOrder, ProductionPlan, StaffMember } from '../types/erp';
 
 export function ProductionPage() {
   const { user, toast } = useApp();
@@ -12,6 +12,7 @@ export function ProductionPage() {
   const [plans, setPlans] = useState<ProductionPlan[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [machines, setMachines] = useState<Machine[]>([]);
+  const [staff, setStaff] = useState<StaffMember[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [boms, setBoms] = useState<Bom[]>([]);
   const [bomItems, setBomItems] = useState<BomItem[]>([]);
@@ -41,17 +42,19 @@ export function ProductionPage() {
   const [recordOrder, setRecordOrder] = useState<ProductionOrder | null>(null);
   const [recordMachineId, setRecordMachineId] = useState('');
   const [recordShift, setRecordShift] = useState('Morning');
+  const [recordOperator, setRecordOperator] = useState('');
   const [goodQty, setGoodQty] = useState('');
   const [rejectedQty, setRejectedQty] = useState('0');
 
   const load = async () => {
     setLoading(true);
     try {
-      const [ord, pln, prd, mch, mat, bm, bmi] = await Promise.all([
+      const [ord, pln, prd, mch, stf, mat, bm, bmi] = await Promise.all([
         api.listProductionOrders({ limit: 150 }).catch(() => []),
         api.getCollection<ProductionPlan>('production_plans', { limit: 100 }).catch(() => []),
         api.getCollection<Product>('products', { limit: 100 }).catch(() => []),
         api.listMachines({ limit: 100 }).catch(() => []),
+        api.getCollection<StaffMember>('staff', { limit: 200 }).catch(() => []),
         api.getCollection<Material>('materials', { limit: 200 }).catch(() => []),
         api.getCollection<Bom>('bom', { limit: 100 }).catch(() => []),
         api.getCollection<BomItem>('bom_items', { limit: 300 }).catch(() => []),
@@ -60,6 +63,7 @@ export function ProductionPage() {
       setPlans(pln);
       setProducts(prd);
       setMachines(mch);
+      setStaff(stf);
       setMaterials(mat);
       setBoms(bm);
       setBomItems(bmi);
@@ -68,7 +72,12 @@ export function ProductionPage() {
         setOrderProductId(pid);
         setPlanProductId(pid);
       }
-      if (mch.length && !recordMachineId) setRecordMachineId(itemId(mch[0]));
+      if (mch.length && !recordMachineId) {
+        setRecordMachineId(itemId(mch[0]));
+        setRecordOperator(mch[0].current_operator || stf[0]?.name || user?.name || '');
+      } else if (stf.length && !recordOperator) {
+        setRecordOperator(stf[0].name);
+      }
     } finally {
       setLoading(false);
     }
@@ -231,13 +240,14 @@ export function ProductionPage() {
 
       // 2. Create production_entries record
       const mch = machines.find((m) => itemId(m) === recordMachineId);
+      const activeOperator = recordOperator || mch?.current_operator || user?.name || 'Operator';
       await api.createCollectionItem('production_entries', {
         id: uid('pe'),
         production_order_id: itemId(recordOrder),
         machine_id: recordMachineId || undefined,
         machine_name: mch?.name,
         shift: recordShift,
-        operator: user?.name || 'Operator',
+        operator: activeOperator,
         good_quantity: good,
         rejected_quantity: rej,
         entry_timestamp: Date.now(),
@@ -739,7 +749,12 @@ export function ProductionPage() {
               <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">Machine</label>
               <select
                 value={recordMachineId}
-                onChange={(e) => setRecordMachineId(e.target.value)}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  setRecordMachineId(nextId);
+                  const chosen = machines.find((m) => itemId(m) === nextId);
+                  if (chosen?.current_operator) setRecordOperator(chosen.current_operator);
+                }}
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               >
                 {machines.map((m) => (
@@ -761,6 +776,36 @@ export function ProductionPage() {
                 <option>Night</option>
               </select>
             </div>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+              Working Staff / Operator
+            </label>
+            <select
+              value={recordOperator}
+              onChange={(e) => setRecordOperator(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            >
+              {staff.length === 0 ? (
+                <option value={user?.name || 'Operator'}>{user?.name || 'Operator'}</option>
+              ) : (
+                <>
+                  {staff.map((s) => (
+                    <option key={itemId(s)} value={s.name}>
+                      {s.name} ({s.employee_code} • {s.role})
+                    </option>
+                  ))}
+                </>
+              )}
+            </select>
+            {(() => {
+              const selMch = machines.find((m) => itemId(m) === recordMachineId);
+              return selMch?.current_operator ? (
+                <p className="mt-1 text-[11px] font-medium text-blue-600 dark:text-blue-400">
+                  Assigned on {selMch.name}: {selMch.current_operator}
+                </p>
+              ) : null;
+            })()}
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
