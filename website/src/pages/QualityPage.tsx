@@ -140,16 +140,16 @@ export function QualityPage() {
         <KpiCard label="Open Rework" value={reworks.filter((r) => r.status !== 'COMPLETED').length} tone="rose" />
       </div>
 
-      <div className="mb-4 inline-flex max-w-full overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+      <div className="mb-4 grid w-full grid-cols-3 rounded-xl border border-slate-200 bg-white p-1 sm:inline-flex sm:w-auto dark:border-slate-800 dark:bg-slate-900">
         {[
-          { id: 'waiting' as const, label: `Waiting QC (${waitingOrders.length})` },
+          { id: 'waiting' as const, label: `Waiting (${waitingOrders.length})` },
           { id: 'history' as const, label: `Inspections (${inspections.length})` },
-          { id: 'rework' as const, label: `Rework Queue (${reworks.length})` },
+          { id: 'rework' as const, label: `Rework (${reworks.length})` },
         ].map((t) => (
           <button
             key={t.id}
             onClick={() => setTab(t.id)}
-            className={`shrink-0 rounded-lg px-3.5 py-1.5 text-sm font-semibold ${
+            className={`rounded-lg px-2 py-1.5 text-xs font-semibold sm:px-4 sm:text-sm ${
               tab === t.id ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300'
             }`}
           >
@@ -190,30 +190,57 @@ export function QualityPage() {
         inspections.length === 0 ? (
           <EmptyState title="No inspection records yet" />
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-950">
-                <tr>
-                  <th className="px-4 py-3">Batch</th>
-                  <th className="px-4 py-3">Inspector</th>
-                  <th className="px-4 py-3">Result</th>
-                  <th className="px-4 py-3">Notes</th>
-                  <th className="px-4 py-3">Date</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {inspections.map((i) => (
-                  <tr key={itemId(i)}>
-                    <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">{i.batch_number}</td>
-                    <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{i.inspector}</td>
-                    <td className="px-4 py-3"><StatusBadge status={i.overall_result} /></td>
-                    <td className="px-4 py-3 text-slate-500">{i.notes || '—'}</td>
-                    <td className="px-4 py-3 text-xs text-slate-400">{formatDateTime(i.inspected_at || i.created_at)}</td>
+          <>
+            {/* Mobile Card List */}
+            <div className="space-y-3 md:hidden">
+              {inspections.map((i) => (
+                <div
+                  key={itemId(i)}
+                  className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="truncate font-bold text-slate-900 dark:text-white">{i.batch_number}</div>
+                      <div className="mt-0.5 text-xs text-slate-500">
+                        Inspector: {i.inspector}
+                      </div>
+                    </div>
+                    <StatusBadge status={i.overall_result} />
+                  </div>
+                  {i.notes && <div className="mt-2 text-xs text-slate-600 dark:text-slate-300">{i.notes}</div>}
+                  <div className="mt-2 border-t border-slate-100 pt-2 text-[11px] text-slate-400 dark:border-slate-800">
+                    {formatDateTime(i.inspected_at || i.created_at)}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white md:block dark:border-slate-800 dark:bg-slate-900">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-950">
+                  <tr>
+                    <th className="px-4 py-3">Batch</th>
+                    <th className="px-4 py-3">Inspector</th>
+                    <th className="px-4 py-3">Result</th>
+                    <th className="px-4 py-3">Notes</th>
+                    <th className="px-4 py-3">Date</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {inspections.map((i) => (
+                    <tr key={itemId(i)}>
+                      <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">{i.batch_number}</td>
+                      <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{i.inspector}</td>
+                      <td className="px-4 py-3"><StatusBadge status={i.overall_result} /></td>
+                      <td className="px-4 py-3 text-slate-500">{i.notes || '—'}</td>
+                      <td className="px-4 py-3 text-xs text-slate-400">{formatDateTime(i.inspected_at || i.created_at)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )
       ) : reworks.length === 0 ? (
         <EmptyState title="No rework orders" />
