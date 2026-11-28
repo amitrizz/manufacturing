@@ -497,14 +497,16 @@ export function Layout() {
               </button>
             )}
 
-            <button
-              onClick={() => setServerModal(true)}
-              className="hidden items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 sm:flex dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-              title="Backend API Endpoint"
-            >
-              <Server className="h-3.5 w-3.5 text-emerald-500" />
-              <span className="max-w-[160px] truncate">{getApiBaseUrl().replace(/^https?:\/\//, '')}</span>
-            </button>
+            {import.meta.env.DEV && (
+              <button
+                onClick={() => setServerModal(true)}
+                className="hidden items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 sm:flex dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                title="Backend API Endpoint"
+              >
+                <Server className="h-3.5 w-3.5 text-emerald-500" />
+                <span className="max-w-[160px] truncate">{getApiBaseUrl().replace(/^https?:\/\//, '')}</span>
+              </button>
+            )}
 
             <button
               onClick={() => navigate('/notifications')}
