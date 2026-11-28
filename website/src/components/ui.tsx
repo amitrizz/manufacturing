@@ -1,0 +1,204 @@
+import React from 'react';
+import { X, Loader2 } from 'lucide-react';
+
+export function PageHeader({
+  title,
+  subtitle,
+  actions,
+}: {
+  title: string;
+  subtitle?: string;
+  actions?: React.ReactNode;
+}) {
+  return (
+    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{title}</h1>
+        {subtitle && <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </div>
+  );
+}
+
+export function KpiCard({
+  label,
+  value,
+  sub,
+  tone = 'blue',
+  icon,
+}: {
+  label: string;
+  value: string | number;
+  sub?: string;
+  tone?: 'blue' | 'emerald' | 'amber' | 'rose' | 'indigo' | 'slate';
+  icon?: React.ReactNode;
+}) {
+  const ring: Record<string, string> = {
+    blue: 'border-l-blue-600',
+    emerald: 'border-l-emerald-600',
+    amber: 'border-l-amber-500',
+    rose: 'border-l-rose-600',
+    indigo: 'border-l-indigo-600',
+    slate: 'border-l-slate-500',
+  };
+  return (
+    <div
+      className={`rounded-xl border border-slate-200 border-l-4 ${ring[tone]} bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          {label}
+        </span>
+        {icon && <span className="text-slate-400 dark:text-slate-500">{icon}</span>}
+      </div>
+      <div className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{value}</div>
+      {sub && <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">{sub}</div>}
+    </div>
+  );
+}
+
+const BADGE_STYLES: Record<string, string> = {
+  RUNNING: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
+  COMPLETED: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
+  PASSED: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
+  PASS: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
+  ACTIVE: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
+  PRESENT: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
+  DELIVERED: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
+  RECEIVED: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
+  APPROVED: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
+  IN_PROGRESS: 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300',
+  DISPATCHED: 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300',
+  PLACED: 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300',
+  ISSUED: 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300',
+  READY: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300',
+  PARTIALLY_RECEIVED: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
+  MAINTENANCE: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
+  HALF_DAY: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
+  HIGH: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
+  WARNING: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
+  BREAKDOWN: 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300',
+  CRITICAL: 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300',
+  FAILED: 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300',
+  FAIL: 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300',
+  ABSENT: 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300',
+  REJECTED: 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300',
+  CANCELLED: 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+  PENDING: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+  IDLE: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+  OPEN: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
+};
+
+export function StatusBadge({ status }: { status?: string }) {
+  const key = String(status || 'PENDING').toUpperCase();
+  const cls = BADGE_STYLES[key] || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+  return (
+    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${cls}`}>
+      {key.replace(/_/g, ' ')}
+    </span>
+  );
+}
+
+export function Modal({
+  open,
+  title,
+  onClose,
+  children,
+  maxWidth = 'max-w-lg',
+}: {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  children: React.ReactNode;
+  maxWidth?: string;
+}) {
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+      <div
+        className={`w-full ${maxWidth} max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900`}
+      >
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-900">
+          <h3 className="text-lg font-bold text-slate-900 dark:text-white">{title}</h3>
+          <button
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        <div className="p-5">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+export function LoadingState({ label = 'Loading data from backend...' }: { label?: string }) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 py-16 text-slate-500 dark:text-slate-400">
+      <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+      <span className="text-sm font-medium">{label}</span>
+    </div>
+  );
+}
+
+export function EmptyState({
+  title,
+  description,
+  action,
+}: {
+  title: string;
+  description?: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900">
+      <h3 className="text-base font-semibold text-slate-900 dark:text-white">{title}</h3>
+      {description && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{description}</p>}
+      {action && <div className="mt-4">{action}</div>}
+    </div>
+  );
+}
+
+export function formatDate(ts?: number | string): string {
+  if (!ts) return '—';
+  const d = new Date(typeof ts === 'number' && ts < 1e12 ? ts * 1000 : ts);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+export function formatDateTime(ts?: number | string): string {
+  if (!ts) return '—';
+  const d = new Date(typeof ts === 'number' && ts < 1e12 ? ts * 1000 : ts);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+export function downloadCsv(filename: string, rows: Record<string, any>[]) {
+  if (!rows.length) return;
+  const headerSet = new Set<string>();
+  rows.forEach((r) => {
+    Object.keys(r).forEach((k) => {
+      if (k !== '_id') headerSet.add(k);
+    });
+  });
+  const headers = Array.from(headerSet);
+  const esc = (v: unknown) => {
+    const s = typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v ?? '');
+    return `"${s.replace(/"/g, '""')}"`;
+  };
+  const csv = [headers.join(','), ...rows.map((r) => headers.map((h) => esc(r[h])).join(','))].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}

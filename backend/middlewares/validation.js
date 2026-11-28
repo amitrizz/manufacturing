@@ -5,20 +5,9 @@ import { z } from 'zod';
 /**
  * CORS middleware
  */
-export const corsMiddleware = (allowedOrigins) => {
+export const corsMiddleware = (_allowedOrigins) => {
   return cors({
-    origin: (origin, callback) => {
-      // Allow requests with no origin (mobile apps, curl, etc.)
-      if (!origin) return callback(null, true);
-      if (allowedOrigins.includes(origin)) return callback(null, true);
-      if (process.env.NODE_ENV !== 'production') {
-        // In development, allow localhost variants
-        if (origin.match(/^https?:\/\/localhost(:\d+)?$/)) return callback(null, true);
-        if (origin.match(/^https?:\/\/192\.168\.\d+\.\d+(:\d+)?$/)) return callback(null, true);
-        if (origin.match(/^exp:\/\/.*$/)) return callback(null, true);
-      }
-      callback(new Error('Not allowed by CORS'));
-    },
+    origin: (_origin, callback) => callback(null, true),
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'x-api-key', 'x-company-id', 'x-tenant-id'],

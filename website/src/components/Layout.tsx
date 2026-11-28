@@ -1,0 +1,433 @@
+import React, { useState } from 'react';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import {
+  LayoutDashboard,
+  CheckSquare,
+  Factory,
+  Cpu,
+  Wrench,
+  ShieldCheck,
+  Boxes,
+  Package,
+  PackageCheck,
+  ShoppingCart,
+  Truck,
+  Users,
+  BarChart3,
+  KeyRound,
+  Settings,
+  Bell,
+  Search,
+  Sun,
+  Moon,
+  LogOut,
+  Menu,
+  X,
+  Server,
+  AlertTriangle,
+} from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { api, getApiBaseUrl, PRESET_API_URLS, setApiBaseUrl, itemId } from '../api/client';
+import { Modal } from './ui';
+
+interface NavItem {
+  to: string;
+  label: string;
+  icon: React.ReactNode;
+  perm?: string;
+}
+
+const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
+  {
+    title: 'Overview',
+    items: [
+      { to: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard className="h-4 w-4" /> },
+      { to: '/tasks', label: 'Tasks & Activity', icon: <CheckSquare className="h-4 w-4" /> },
+      { to: '/notifications', label: 'Notifications', icon: <Bell className="h-4 w-4" /> },
+    ],
+  },
+  {
+    title: 'Production & Floor',
+    items: [
+      { to: '/production', label: 'Production Hub', icon: <Factory className="h-4 w-4" />, perm: 'home_orders' },
+      { to: '/machines', label: 'Machines Fleet', icon: <Cpu className="h-4 w-4" />, perm: 'home_machines' },
+      { to: '/maintenance', label: 'Maintenance', icon: <Wrench className="h-4 w-4" />, perm: 'mgmt_maintenance' },
+      { to: '/quality', label: 'Quality & Rework', icon: <ShieldCheck className="h-4 w-4" />, perm: 'home_quality' },
+    ],
+  },
+  {
+    title: 'Inventory & Supply',
+    items: [
+      { to: '/inventory', label: 'Stock & Materials', icon: <Boxes className="h-4 w-4" />, perm: 'home_materials' },
+      { to: '/products', label: 'Products & BOM', icon: <Package className="h-4 w-4" />, perm: 'home_materials' },
+      { to: '/finished-goods', label: 'Finished Goods', icon: <PackageCheck className="h-4 w-4" />, perm: 'home_dispatch' },
+      { to: '/purchase', label: 'Purchase & GRN', icon: <ShoppingCart className="h-4 w-4" />, perm: 'mgmt_purchase' },
+      { to: '/dispatch', label: 'Dispatch & Clients', icon: <Truck className="h-4 w-4" />, perm: 'home_dispatch' },
+    ],
+  },
+  {
+    title: 'People & Analytics',
+    items: [
+      { to: '/staff', label: 'Staff & Attendance', icon: <Users className="h-4 w-4" />, perm: 'mgmt_staff' },
+      { to: '/reports', label: 'Reports & OEE', icon: <BarChart3 className="h-4 w-4" />, perm: 'mgmt_reports' },
+      { to: '/roles', label: 'Roles & Access', icon: <KeyRound className="h-4 w-4" />, perm: 'mgmt_roles' },
+      { to: '/settings', label: 'Settings & Billing', icon: <Settings className="h-4 w-4" /> },
+    ],
+  },
+];
+
+export function Layout() {
+  const {
+    user,
+    company,
+    impersonatedStaff,
+    previewRole,
+    exitPreview,
+    hasPermission,
+    subscription,
+    isDark,
+    toggleTheme,
+    logout,
+    toast,
+  } = useApp();
+  const navigate = useNavigate();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [searchResults, setSearchResults] = useState<Array<{ type: string; title: string; sub: string; route: string }>>([]);
+  const [searching, setSearching] = useState(false);
+  const [serverModal, setServerModal] = useState(false);
+  const [customUrl, setCustomUrl] = useState(getApiBaseUrl());
+  const [pingStatus, setPingStatus] = useState<string | null>(null);
+
+  const runGlobalSearch = async (q: string) => {
+    setSearchTerm(q);
+    if (q.trim().length < 2) {
+      setSearchResults([]);
+      return;
+    }
+    setSearching(true);
+    try {
+      const term = q.trim().toLowerCase();
+      const [orders, machines, materials, products, dispatch] = await Promise.all([
+        api.getCollection('production_orders', { limit: 100 }).catch(() => []),
+        api.listMachines({ limit: 100 }).catch(() => []),
+        api.getCollection('materials', { limit: 100 }).catch(() => []),
+        api.getCollection('products', { limit: 100 }).catch(() => []),
+        api.getCollection('dispatch_orders', { limit: 100 }).catch(() => []),
+      ]);
+      const hits: Array<{ type: string; title: string; sub: string; route: string }> = [];
+      orders
+        .filter((o: any) => `${o.order_number} ${o.product_name || ''}`.toLowerCase().includes(term))
+        .slice(0, 4)
+        .forEach((o: any) =>
+          hits.push({ type: 'Order', title: o.order_number, sub: `${o.status} • Qty ${o.target_quantity}`, route: '/production' })
+        );
+      machines
+        .filter((m: any) => `${m.code} ${m.name}`.toLowerCase().includes(term))
+        .slice(0, 4)
+        .forEach((m: any) =>
+          hits.push({ type: 'Machine', title: `${m.code} — ${m.name}`, sub: m.status, route: '/machines' })
+        );
+      materials
+        .filter((m: any) => `${m.code} ${m.name}`.toLowerCase().includes(term))
+        .slice(0, 4)
+        .forEach((m: any) =>
+          hits.push({ type: 'Material', title: m.name, sub: `${m.current_stock} ${m.unit}`, route: '/inventory' })
+        );
+      products
+        .filter((p: any) => `${p.code} ${p.name}`.toLowerCase().includes(term))
+        .slice(0, 4)
+        .forEach((p: any) =>
+          hits.push({ type: 'Product', title: `${p.code} — ${p.name}`, sub: p.unit, route: '/products' })
+        );
+      dispatch
+        .filter((d: any) => `${d.dispatch_number} ${d.customer_name || ''}`.toLowerCase().includes(term))
+        .slice(0, 4)
+        .forEach((d: any) =>
+          hits.push({ type: 'Dispatch', title: d.dispatch_number, sub: `${d.customer_name} • ${d.status}`, route: '/dispatch' })
+        );
+      setSearchResults(hits);
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const testPing = async (urlToTest: string) => {
+    setApiBaseUrl(urlToTest);
+    setCustomUrl(urlToTest);
+    setPingStatus('Testing...');
+    const t0 = performance.now();
+    try {
+      const res = await api.getHealth();
+      const ms = Math.round(performance.now() - t0);
+      setPingStatus(`Connected (${ms}ms) • DB: ${res.mongo || 'ok'}`);
+      toast('Backend URL updated & verified', 'success');
+    } catch (e: any) {
+      setPingStatus(`Failed: ${e.message}`);
+    }
+  };
+
+  const SidebarContent = (
+    <div className="flex h-full flex-col bg-slate-900 text-slate-200">
+      <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
+            <Factory className="h-5 w-5" />
+          </div>
+          <div>
+            <div className="text-sm font-bold tracking-tight text-white">Manufacturing ERP</div>
+            <div className="text-[11px] font-medium text-slate-400">
+              {company?.company_code || user?.companyCode || 'Web Portal'}
+            </div>
+          </div>
+        </div>
+        <button onClick={() => setSidebarOpen(false)} className="rounded-lg p-1 text-slate-400 lg:hidden">
+          <X className="h-5 w-5" />
+        </button>
+      </div>
+
+      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+        {NAV_GROUPS.map((group) => (
+          <div key={group.title}>
+            <div className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              {group.title}
+            </div>
+            <div className="space-y-0.5">
+              {group.items.map((item) => {
+                const allowed = hasPermission(item.perm);
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={allowed ? item.to : '#'}
+                    onClick={(e) => {
+                      if (!allowed) {
+                        e.preventDefault();
+                        toast('Permission restricted for your current role', 'error');
+                        return;
+                      }
+                      setSidebarOpen(false);
+                    }}
+                    className={({ isActive }) =>
+                      `flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition ${
+                        !allowed
+                          ? 'cursor-not-allowed opacity-45 text-slate-500'
+                          : isActive
+                          ? 'bg-blue-600 text-white shadow-xs'
+                          : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                      }`
+                    }
+                  >
+                    <span className="flex items-center gap-2.5">
+                      {item.icon}
+                      {item.label}
+                    </span>
+                    {!allowed && <span className="text-[10px] text-slate-500">Locked</span>}
+                  </NavLink>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      <div className="border-t border-slate-800 p-3">
+        <div className="mb-2 flex items-center justify-between rounded-lg bg-slate-800/70 px-3 py-2">
+          <div className="min-w-0">
+            <div className="truncate text-xs font-semibold text-white">{user?.name}</div>
+            <div className="truncate text-[11px] text-slate-400">{user?.role}</div>
+          </div>
+          <button
+            onClick={() => {
+              logout();
+              navigate('/login');
+            }}
+            title="Sign Out"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-700 hover:text-rose-400"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex h-screen overflow-hidden bg-slate-50 dark:bg-slate-950">
+      {/* Desktop Sidebar */}
+      <aside className="hidden w-64 shrink-0 lg:block">{SidebarContent}</aside>
+
+      {/* Mobile Drawer */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div className="fixed inset-0 bg-slate-950/60" onClick={() => setSidebarOpen(false)} />
+          <div className="relative z-10 w-64">{SidebarContent}</div>
+        </div>
+      )}
+
+      {/* Main Content Area */}
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        {(impersonatedStaff || previewRole) && (
+          <div className="flex items-center justify-between bg-amber-500 px-4 py-1.5 text-xs font-bold text-slate-950">
+            <span>
+              {impersonatedStaff
+                ? `Impersonating Staff: ${impersonatedStaff.name} (${impersonatedStaff.role})`
+                : `Previewing Role: ${previewRole?.name}`}
+            </span>
+            <button
+              onClick={exitPreview}
+              className="rounded bg-slate-950 px-2.5 py-0.5 text-white hover:bg-slate-800"
+            >
+              Exit Preview
+            </button>
+          </div>
+        )}
+
+        {subscription.status === 'EXPIRED' && (
+          <div className="flex items-center justify-between bg-rose-600 px-4 py-2 text-xs font-semibold text-white">
+            <span className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4" />
+              Trial expired. Renew subscription in Settings & Billing to unlock full operations.
+            </span>
+            <button
+              onClick={() => navigate('/settings')}
+              className="rounded-md bg-white px-3 py-1 font-bold text-rose-700 hover:bg-rose-50"
+            >
+              Renew Plan
+            </button>
+          </div>
+        )}
+
+        {/* Topbar */}
+        <header className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setSidebarOpen(true)}
+              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden dark:hover:bg-slate-800"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <button
+              onClick={() => setSearchOpen(true)}
+              className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-500 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Search orders, machines, materials, products...</span>
+              <span className="sm:hidden">Search...</span>
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setServerModal(true)}
+              className="hidden items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 sm:flex dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              title="Backend API Endpoint"
+            >
+              <Server className="h-3.5 w-3.5 text-emerald-500" />
+              <span className="max-w-[160px] truncate">{getApiBaseUrl().replace(/^https?:\/\//, '')}</span>
+            </button>
+
+            <button
+              onClick={() => navigate('/notifications')}
+              className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+              title="Notifications"
+            >
+              <Bell className="h-4 w-4" />
+            </button>
+
+            <button
+              onClick={toggleTheme}
+              className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+              title="Toggle Theme"
+            >
+              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6">
+          <div className="mx-auto max-w-7xl">
+            <Outlet />
+          </div>
+        </main>
+      </div>
+
+      {/* Global Search Modal */}
+      <Modal open={searchOpen} title="Global ERP Search" onClose={() => setSearchOpen(false)}>
+        <input
+          autoFocus
+          value={searchTerm}
+          onChange={(e) => runGlobalSearch(e.target.value)}
+          placeholder="Type at least 2 characters (order #, machine, material, product, dispatch)..."
+          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+        />
+        <div className="mt-4 space-y-2">
+          {searching && <div className="text-xs text-slate-500">Searching across collections...</div>}
+          {!searching && searchTerm.length >= 2 && searchResults.length === 0 && (
+            <div className="text-xs text-slate-500">No matching records found.</div>
+          )}
+          {searchResults.map((hit, i) => (
+            <button
+              key={`${hit.type}-${hit.title}-${i}`}
+              onClick={() => {
+                setSearchOpen(false);
+                navigate(hit.route);
+              }}
+              className="flex w-full items-center justify-between rounded-xl border border-slate-200 p-3 text-left hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800"
+            >
+              <div>
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">{hit.title}</div>
+                <div className="text-xs text-slate-500">{hit.sub}</div>
+              </div>
+              <span className="rounded-md bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                {hit.type}
+              </span>
+            </button>
+          ))}
+        </div>
+      </Modal>
+
+      {/* Server Config Modal */}
+      <Modal open={serverModal} title="Backend API Endpoint" onClose={() => setServerModal(false)}>
+        <div className="space-y-4">
+          <div className="space-y-2">
+            {PRESET_API_URLS.map((preset) => (
+              <button
+                key={preset.url}
+                onClick={() => testPing(preset.url)}
+                className={`flex w-full items-center justify-between rounded-xl border p-3 text-left text-sm ${
+                  customUrl === preset.url
+                    ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40'
+                    : 'border-slate-200 dark:border-slate-800'
+                }`}
+              >
+                <div>
+                  <div className="font-semibold text-slate-900 dark:text-white">{preset.label}</div>
+                  <div className="text-xs text-slate-500">{preset.url}</div>
+                </div>
+              </button>
+            ))}
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-500">Custom API URL</label>
+            <div className="flex gap-2">
+              <input
+                value={customUrl}
+                onChange={(e) => setCustomUrl(e.target.value)}
+                className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+              <button
+                onClick={() => testPing(customUrl)}
+                className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+              >
+                Test & Save
+              </button>
+            </div>
+          </div>
+          {pingStatus && <div className="text-xs font-medium text-slate-600 dark:text-slate-300">{pingStatus}</div>}
+        </div>
+      </Modal>
+    </div>
+  );
+}
+

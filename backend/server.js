@@ -31,6 +31,8 @@ app.use((req, res, next) => {
 
 // CORS Configuration
 const corsOrigins = process.env.CORS_ORIGINS?.split(',').map(o => o.trim()) || [
+  'http://localhost:5173',
+  'http://localhost:3000',
   'http://localhost:8081',
   'http://192.168.1.53:8081',
   'exp://192.168.1.53:8081',
