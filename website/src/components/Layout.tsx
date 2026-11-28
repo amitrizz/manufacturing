@@ -26,6 +26,7 @@ import {
   Server,
   AlertTriangle,
   Download,
+  User,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { api, getApiBaseUrl, PRESET_API_URLS, setApiBaseUrl } from '../api/client';
@@ -395,12 +396,13 @@ export function Layout() {
           </div>
         </main>
 
-        {/* Mobile Bottom Navigation Bar */}
+        {/* Mobile Bottom Navigation Bar (Home, Tasks, Floor, Profile) */}
         <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden dark:border-slate-800 dark:bg-slate-900/95">
           {[
             { to: '/dashboard', label: 'Home', icon: <LayoutDashboard className="h-5 w-5" /> },
             { to: '/tasks', label: 'Tasks', icon: <CheckSquare className="h-5 w-5" /> },
             { to: '/production', label: 'Floor', icon: <Factory className="h-5 w-5" /> },
+            { to: '/settings', label: 'Profile', icon: <User className="h-5 w-5" /> },
           ].map((item) => (
             <NavLink
               key={item.to}
@@ -415,13 +417,6 @@ export function Layout() {
               <span>{item.label}</span>
             </NavLink>
           ))}
-          <button
-            onClick={() => setSidebarOpen(true)}
-            className="flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400"
-          >
-            <Menu className="h-5 w-5" />
-            <span>Modules</span>
-          </button>
         </nav>
       </div>
 
