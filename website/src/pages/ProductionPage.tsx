@@ -265,6 +265,46 @@ export function ProductionPage() {
     return true;
   });
 
+  const filteredPlans = plans.filter((p) => {
+    if (statusFilter !== 'ALL' && p.status !== statusFilter) return false;
+    if (search && !`${p.plan_number} ${p.product_name || ''} ${p.notes || ''}`.toLowerCase().includes(search.toLowerCase())) {
+      return false;
+    }
+    return true;
+  });
+
+  const filteredFloorMachines = machines.filter((m) => {
+    if (statusFilter !== 'ALL' && m.status !== statusFilter) return false;
+    if (search && !`${m.code} ${m.name} ${m.current_operator || ''}`.toLowerCase().includes(search.toLowerCase())) {
+      return false;
+    }
+    return true;
+  });
+
+  const activeFilterOptions =
+    tab === 'orders'
+      ? [
+          { value: 'ALL', label: 'All Orders' },
+          { value: 'PENDING', label: 'Pending' },
+          { value: 'IN_PROGRESS', label: 'In Progress' },
+          { value: 'COMPLETED', label: 'Completed' },
+        ]
+      : tab === 'plans'
+      ? [
+          { value: 'ALL', label: 'All Plans' },
+          { value: 'APPROVED', label: 'Approved' },
+          { value: 'DRAFT', label: 'Draft' },
+          { value: 'IN_PROGRESS', label: 'In Progress' },
+          { value: 'COMPLETED', label: 'Completed' },
+        ]
+      : [
+          { value: 'ALL', label: 'All Machines' },
+          { value: 'RUNNING', label: 'Running' },
+          { value: 'IDLE', label: 'Idle' },
+          { value: 'BREAKDOWN', label: 'Breakdown' },
+          { value: 'MAINTENANCE', label: 'Maintenance' },
+        ];
+
   return (
     <div>
       <PageHeader
@@ -299,16 +339,19 @@ export function ProductionPage() {
         <KpiCard label="Plans" value={plans.length} tone="indigo" />
       </div>
 
-      <div className="mb-3 inline-flex max-w-full overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+      <div className="mb-3 grid w-full grid-cols-3 rounded-xl border border-slate-200 bg-white p-1 sm:inline-flex sm:w-auto dark:border-slate-800 dark:bg-slate-900">
         {[
           { id: 'orders' as const, label: 'Work Orders' },
-          { id: 'plans' as const, label: 'Production Plans' },
+          { id: 'plans' as const, label: 'Plans' },
           { id: 'floor' as const, label: 'Floor & Shifts' },
         ].map((t) => (
           <button
             key={t.id}
-            onClick={() => setTab(t.id)}
-            className={`shrink-0 rounded-lg px-3.5 py-1.5 text-sm font-semibold ${
+            onClick={() => {
+              setTab(t.id);
+              setStatusFilter('ALL');
+            }}
+            className={`rounded-lg px-2 py-1.5 text-xs font-semibold sm:px-4 sm:text-sm ${
               tab === t.id ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300'
             }`}
           >
@@ -320,17 +363,14 @@ export function ProductionPage() {
       <SearchFilterBar
         search={search}
         onSearchChange={setSearch}
-        placeholder="Search order or product..."
-        filterOptions={
+        placeholder={
           tab === 'orders'
-            ? [
-                { value: 'ALL', label: 'All Status' },
-                { value: 'PENDING', label: 'Pending' },
-                { value: 'IN_PROGRESS', label: 'In Progress' },
-                { value: 'COMPLETED', label: 'Completed' },
-              ]
-            : undefined
+            ? 'Search order or product...'
+            : tab === 'plans'
+            ? 'Search plan or product...'
+            : 'Search machine or operator...'
         }
+        filterOptions={activeFilterOptions}
         activeFilter={statusFilter}
         onFilterChange={setStatusFilter}
       />
@@ -473,11 +513,11 @@ export function ProductionPage() {
           </>
         )
       ) : tab === 'plans' ? (
-        plans.length === 0 ? (
+        filteredPlans.length === 0 ? (
           <EmptyState title="No production plans" />
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {plans.map((p) => (
+            {filteredPlans.map((p) => (
               <div
                 key={itemId(p)}
                 className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
@@ -503,9 +543,11 @@ export function ProductionPage() {
             ))}
           </div>
         )
+      ) : filteredFloorMachines.length === 0 ? (
+        <EmptyState title="No machines found" />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {machines.map((m) => (
+          {filteredFloorMachines.map((m) => (
             <div
               key={itemId(m)}
               className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"

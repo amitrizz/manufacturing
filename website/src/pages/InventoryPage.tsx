@@ -12,6 +12,7 @@ export function InventoryPage() {
   const [transactions, setTransactions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [lowStockOnly, setLowStockOnly] = useState(false);
+  const [txTypeFilter, setTxTypeFilter] = useState('ALL');
   const [search, setSearch] = useState('');
 
   const [addOpen, setAddOpen] = useState(false);
@@ -115,6 +116,14 @@ export function InventoryPage() {
     return true;
   });
 
+  const filteredTx = transactions.filter((tx) => {
+    if (txTypeFilter !== 'ALL' && tx.transaction_type !== txTypeFilter) return false;
+    if (search && !`${tx.material_name || tx.material_id} ${tx.notes || ''}`.toLowerCase().includes(search.toLowerCase())) {
+      return false;
+    }
+    return true;
+  });
+
   return (
     <div>
       <PageHeader
@@ -158,17 +167,25 @@ export function InventoryPage() {
       <SearchFilterBar
         search={search}
         onSearchChange={setSearch}
-        placeholder="Search material code or name..."
+        placeholder={tab === 'materials' ? 'Search material code or name...' : 'Search ledger material or notes...'}
         filterOptions={
           tab === 'materials'
             ? [
                 { value: 'ALL', label: 'All Materials' },
                 { value: 'LOW', label: `Low Stock Only (${lowCount})` },
               ]
-            : undefined
+            : [
+                { value: 'ALL', label: 'All Types' },
+                { value: 'IN', label: 'Stock IN' },
+                { value: 'OUT', label: 'Stock OUT' },
+                { value: 'SET', label: 'Stock SET' },
+              ]
         }
-        activeFilter={lowStockOnly ? 'LOW' : 'ALL'}
-        onFilterChange={(v) => setLowStockOnly(v === 'LOW')}
+        activeFilter={tab === 'materials' ? (lowStockOnly ? 'LOW' : 'ALL') : txTypeFilter}
+        onFilterChange={(v) => {
+          if (tab === 'materials') setLowStockOnly(v === 'LOW');
+          else setTxTypeFilter(v);
+        }}
       />
 
       {loading ? (
@@ -281,7 +298,7 @@ export function InventoryPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {transactions.map((tx) => (
+              {filteredTx.map((tx) => (
                 <tr key={itemId(tx)}>
                   <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
                     {tx.material_name || tx.material_id}
