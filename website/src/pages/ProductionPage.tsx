@@ -240,7 +240,13 @@ export function ProductionPage() {
 
       // 2. Create production_entries record
       const mch = machines.find((m) => itemId(m) === recordMachineId);
-      const activeOperator = recordOperator || mch?.current_operator || user?.name || 'Operator';
+      const shiftOp =
+        recordShift === 'Morning'
+          ? mch?.shift_morning_operator
+          : recordShift === 'Evening'
+          ? mch?.shift_evening_operator
+          : mch?.shift_night_operator;
+      const activeOperator = shiftOp || mch?.current_operator || user?.name || 'Operator';
       await api.createCollectionItem('production_entries', {
         id: uid('pe'),
         production_order_id: itemId(recordOrder),
@@ -779,32 +785,38 @@ export function ProductionPage() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">
-              Working Staff / Operator
+              Working Staff (Assigned to Machine)
             </label>
-            <select
-              value={recordOperator}
-              onChange={(e) => setRecordOperator(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            >
-              {staff.length === 0 ? (
-                <option value={user?.name || 'Operator'}>{user?.name || 'Operator'}</option>
-              ) : (
-                <>
-                  {staff.map((s) => (
-                    <option key={itemId(s)} value={s.name}>
-                      {s.name} ({s.employee_code} • {s.role})
-                    </option>
-                  ))}
-                </>
-              )}
-            </select>
             {(() => {
               const selMch = machines.find((m) => itemId(m) === recordMachineId);
-              return selMch?.current_operator ? (
-                <p className="mt-1 text-[11px] font-medium text-blue-600 dark:text-blue-400">
-                  Assigned on {selMch.name}: {selMch.current_operator}
-                </p>
-              ) : null;
+              const shiftOp =
+                recordShift === 'Morning'
+                  ? selMch?.shift_morning_operator
+                  : recordShift === 'Evening'
+                  ? selMch?.shift_evening_operator
+                  : selMch?.shift_night_operator;
+              const assignedName = shiftOp || selMch?.current_operator;
+              const staffInfo = assignedName
+                ? staff.find((s) => s.name.toLowerCase() === assignedName.toLowerCase())
+                : undefined;
+
+              return (
+                <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-800/60">
+                  <div>
+                    <div className="font-bold text-slate-900 dark:text-white">
+                      {assignedName || 'Unassigned'}
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {staffInfo
+                        ? `${staffInfo.employee_code} • ${staffInfo.role} • ${recordShift} Shift`
+                        : selMch
+                        ? `${selMch.code} — ${selMch.name} (${recordShift} Shift)`
+                        : 'Select a machine'}
+                    </div>
+                  </div>
+                  <StatusBadge status={assignedName ? 'ACTIVE' : 'IDLE'} />
+                </div>
+              );
             })()}
           </div>
           <div className="grid grid-cols-2 gap-3">
