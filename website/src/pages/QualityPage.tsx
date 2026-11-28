@@ -134,7 +134,7 @@ export function QualityPage() {
         }
       />
 
-      <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         <KpiCard label="Waiting for QC" value={waitingOrders.length} tone="amber" />
         <KpiCard label="Pass Rate" value={`${passRate}%`} sub={`${inspections.length} total inspections`} tone="emerald" />
         <KpiCard label="Open Rework" value={reworks.filter((r) => r.status !== 'COMPLETED').length} tone="rose" />

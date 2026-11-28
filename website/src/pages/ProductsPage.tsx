@@ -142,7 +142,7 @@ export function ProductsPage() {
         }
       />
 
-      <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         <KpiCard label="Total SKUs" value={products.length} tone="blue" />
         <KpiCard label="Configured BOMs" value={boms.length} tone="emerald" />
         <KpiCard label="Total BOM Lines" value={bomItems.length} tone="indigo" />

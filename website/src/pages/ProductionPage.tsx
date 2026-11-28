@@ -288,7 +288,7 @@ export function ProductionPage() {
         }
       />
 
-      <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-4">
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
         <KpiCard label="Total Orders" value={orders.length} tone="blue" />
         <KpiCard
           label="In Progress"
