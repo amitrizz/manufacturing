@@ -261,7 +261,8 @@ export function SettingsPage() {
     subscription,
     refreshSubscription,
     isDark,
-    toggleTheme,
+    themeMode,
+    setThemeMode,
     logout,
     hasPermission,
     toast,
@@ -545,22 +546,17 @@ export function SettingsPage() {
               </div>
             </div>
             <div className="inline-flex rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800">
-              <button
-                onClick={() => isDark && toggleTheme()}
-                className={`rounded-md px-3 py-1 text-xs font-bold ${
-                  !isDark ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300'
-                }`}
-              >
-                Light
-              </button>
-              <button
-                onClick={() => !isDark && toggleTheme()}
-                className={`rounded-md px-3 py-1 text-xs font-bold ${
-                  isDark ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300'
-                }`}
-              >
-                Dark
-              </button>
+              {(['light', 'dark', 'system'] as const).map((m) => (
+                <button
+                  key={m}
+                  onClick={() => setThemeMode(m)}
+                  className={`rounded-md px-2.5 py-1 text-xs font-bold capitalize ${
+                    themeMode === m ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  {m}
+                </button>
+              ))}
             </div>
           </div>
         </div>

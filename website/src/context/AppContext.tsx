@@ -12,6 +12,8 @@ import type { AuthUser, Company, CompanyRole, StaffMember } from '../types/erp';
 const STORAGE_USER_KEY = 'mfg_web_user';
 const STORAGE_THEME_KEY = 'mfg_web_theme';
 
+export type ThemeMode = 'light' | 'dark' | 'system';
+
 export interface SubscriptionInfo {
   status: 'TRIAL' | 'ACTIVE' | 'EXPIRED' | 'LOADING';
   plan: string;
@@ -32,6 +34,8 @@ interface AppContextValue {
   previewRole: CompanyRole | null;
   subscription: SubscriptionInfo;
   isDark: boolean;
+  themeMode: ThemeMode;
+  setThemeMode: (mode: ThemeMode) => void;
   toasts: ToastItem[];
   toast: (message: string, type?: 'success' | 'error' | 'info') => void;
   toggleTheme: () => void;
@@ -72,13 +76,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     plan: 'TRIAL',
     daysLeft: 7,
   });
-  const [isDark, setIsDark] = useState<boolean>(() => localStorage.getItem(STORAGE_THEME_KEY) === 'dark');
+  const [themeMode, setThemeModeState] = useState<ThemeMode>(() => {
+    const saved = localStorage.getItem(STORAGE_THEME_KEY);
+    return saved === 'dark' || saved === 'light' || saved === 'system' ? saved : 'light';
+  });
+  const [systemDark, setSystemDark] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: dark)').matches : false
+  );
+  const isDark = themeMode === 'dark' || (themeMode === 'system' && systemDark);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+
+  useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
-    localStorage.setItem(STORAGE_THEME_KEY, isDark ? 'dark' : 'light');
-  }, [isDark]);
+    localStorage.setItem(STORAGE_THEME_KEY, themeMode);
+  }, [isDark, themeMode]);
 
   const toast = useCallback((message: string, type: 'success' | 'error' | 'info' = 'info') => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -274,9 +292,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         previewRole,
         subscription,
         isDark,
+        themeMode,
+        setThemeMode: (mode: ThemeMode) => setThemeModeState(mode),
         toasts,
         toast,
-        toggleTheme: () => setIsDark((d) => !d),
+        toggleTheme: () => setThemeModeState((m) => (m === 'dark' || (m === 'system' && systemDark) ? 'light' : 'dark')),
         loginAdmin,
         loginStaff,
         registerCompany,
