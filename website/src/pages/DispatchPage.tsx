@@ -341,26 +341,35 @@ export function DispatchPage() {
 
       <Modal open={custOpen} title="Add Customer" onClose={() => setCustOpen(false)}>
         <form onSubmit={handleAddCustomer} className="space-y-4">
-          <input
-            required
-            placeholder="Customer Name"
-            value={custName}
-            onChange={(e) => setCustName(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-          />
-          <input
-            placeholder="Phone"
-            value={custPhone}
-            onChange={(e) => setCustPhone(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-          />
-          <input
-            placeholder="Address"
-            value={custAddress}
-            onChange={(e) => setCustAddress(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-          />
-          <button className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-bold text-white">Save Customer</button>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">Customer Name *</label>
+            <input
+              required
+              placeholder="e.g. Apex Motors Pvt Ltd"
+              value={custName}
+              onChange={(e) => setCustName(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">Phone Number</label>
+            <input
+              placeholder="e.g. +91 98765 43210"
+              value={custPhone}
+              onChange={(e) => setCustPhone(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">Delivery Address</label>
+            <input
+              placeholder="City, State"
+              value={custAddress}
+              onChange={(e) => setCustAddress(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            />
+          </div>
+          <button className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-bold text-white hover:bg-blue-700">Save Customer</button>
         </form>
       </Modal>
     </div>

@@ -358,26 +358,36 @@ export function PurchasePage() {
 
       <Modal open={supOpen} title="Add Supplier" onClose={() => setSupOpen(false)}>
         <form onSubmit={handleAddSupplier} className="space-y-4">
-          <input
-            required
-            placeholder="Supplier Name"
-            value={supName}
-            onChange={(e) => setSupName(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-          />
-          <input
-            placeholder="Phone"
-            value={supPhone}
-            onChange={(e) => setSupPhone(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-          />
-          <input
-            placeholder="Email"
-            value={supEmail}
-            onChange={(e) => setSupEmail(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-          />
-          <button className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-bold text-white">Save Supplier</button>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">Supplier Name *</label>
+            <input
+              required
+              placeholder="e.g. Bharat Steel Works"
+              value={supName}
+              onChange={(e) => setSupName(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">Phone Number</label>
+            <input
+              placeholder="e.g. +91 98765 43210"
+              value={supPhone}
+              onChange={(e) => setSupPhone(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">Email Address</label>
+            <input
+              type="email"
+              placeholder="e.g. vendor@company.com"
+              value={supEmail}
+              onChange={(e) => setSupEmail(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            />
+          </div>
+          <button className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-bold text-white hover:bg-blue-700">Save Supplier</button>
         </form>
       </Modal>
     </div>
