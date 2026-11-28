@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -98,7 +98,8 @@ export function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [searchResults, setSearchResults] = useState<Array<{ type: string; title: string; sub: string; route: string }>>([]);
+  const [searchCat, setSearchCat] = useState('All');
+  const [searchIndex, setSearchIndex] = useState<Array<{ type: string; title: string; sub: string; route: string; keywords: string }>>([]);
   const [searching, setSearching] = useState(false);
   const [serverModal, setServerModal] = useState(false);
   const [customUrl, setCustomUrl] = useState(getApiBaseUrl());
@@ -106,58 +107,219 @@ export function Layout() {
   const [bannerDismissed, setBannerDismissed] = useState(() => sessionStorage.getItem('mfg_install_dismissed') === '1');
   const { isInstalled, isIos, guideOpen, setGuideOpen, triggerInstall } = usePwaInstall();
 
-  const runGlobalSearch = async (q: string) => {
-    setSearchTerm(q);
-    if (q.trim().length < 2) {
-      setSearchResults([]);
-      return;
-    }
-    setSearching(true);
-    try {
-      const term = q.trim().toLowerCase();
-      const [orders, machines, materials, products, dispatch] = await Promise.all([
-        api.getCollection('production_orders', { limit: 100 }).catch(() => []),
-        api.listMachines({ limit: 100 }).catch(() => []),
-        api.getCollection('materials', { limit: 100 }).catch(() => []),
-        api.getCollection('products', { limit: 100 }).catch(() => []),
-        api.getCollection('dispatch_orders', { limit: 100 }).catch(() => []),
-      ]);
-      const hits: Array<{ type: string; title: string; sub: string; route: string }> = [];
-      orders
-        .filter((o: any) => `${o.order_number} ${o.product_name || ''}`.toLowerCase().includes(term))
-        .slice(0, 4)
-        .forEach((o: any) =>
-          hits.push({ type: 'Order', title: o.order_number, sub: `${o.status} • Qty ${o.target_quantity}`, route: '/production' })
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    if (!searchOpen) return;
+    let active = true;
+    const loadSearchIndex = async () => {
+      setSearching(true);
+      try {
+        const [
+          staff,
+          machines,
+          orders,
+          plans,
+          materials,
+          products,
+          finishedGoods,
+          maintenance,
+          dispatch,
+          customers,
+          suppliers,
+          purchaseOrders,
+          tasks,
+        ] = await Promise.all([
+          api.getCollection('staff', { limit: 200 }).catch(() => []),
+          api.listMachines({ limit: 150 }).catch(() => []),
+          api.getCollection('production_orders', { limit: 150 }).catch(() => []),
+          api.getCollection('production_plans', { limit: 100 }).catch(() => []),
+          api.getCollection('materials', { limit: 200 }).catch(() => []),
+          api.getCollection('products', { limit: 150 }).catch(() => []),
+          api.getCollection('finished_goods', { limit: 150 }).catch(() => []),
+          api.getCollection('maintenance_orders', { limit: 100 }).catch(() => []),
+          api.getCollection('dispatch_orders', { limit: 150 }).catch(() => []),
+          api.getCollection('customers', { limit: 100 }).catch(() => []),
+          api.getCollection('suppliers', { limit: 100 }).catch(() => []),
+          api.getCollection('purchase_orders', { limit: 100 }).catch(() => []),
+          api.getCollection('tasks', { limit: 100 }).catch(() => []),
+        ]);
+
+        if (!active) return;
+        const items: Array<{ type: string; title: string; sub: string; route: string; keywords: string }> = [];
+
+        staff.forEach((s: any) =>
+          items.push({
+            type: 'Person',
+            title: s.name || s.employee_code,
+            sub: `${s.employee_code || ''} • ${s.role || 'Staff'} • ${s.shift || 'Morning'} Shift`,
+            route: '/staff',
+            keywords: `${s.name || ''} ${s.employee_code || ''} ${s.role || ''} ${s.shift || ''} ${s.phone || ''}`.toLowerCase(),
+          })
         );
-      machines
-        .filter((m: any) => `${m.code} ${m.name}`.toLowerCase().includes(term))
-        .slice(0, 4)
-        .forEach((m: any) =>
-          hits.push({ type: 'Machine', title: `${m.code} — ${m.name}`, sub: m.status, route: '/machines' })
+
+        machines.forEach((m: any) =>
+          items.push({
+            type: 'Machine',
+            title: `${m.code || ''} — ${m.name || ''}`,
+            sub: `${m.status || 'IDLE'} • Operator: ${m.current_operator || 'Unassigned'}`,
+            route: '/machines',
+            keywords: `${m.code || ''} ${m.name || ''} ${m.type || ''} ${m.status || ''} ${m.current_operator || ''}`.toLowerCase(),
+          })
         );
-      materials
-        .filter((m: any) => `${m.code} ${m.name}`.toLowerCase().includes(term))
-        .slice(0, 4)
-        .forEach((m: any) =>
-          hits.push({ type: 'Material', title: m.name, sub: `${m.current_stock} ${m.unit}`, route: '/inventory' })
+
+        orders.forEach((o: any) =>
+          items.push({
+            type: 'Order',
+            title: o.order_number || 'Work Order',
+            sub: `${o.product_name || o.product_id || ''} • ${o.status} • Qty ${o.produced_quantity ?? 0}/${o.target_quantity ?? 0}`,
+            route: '/production',
+            keywords: `${o.order_number || ''} ${o.product_name || ''} ${o.status || ''} ${o.priority || ''}`.toLowerCase(),
+          })
         );
-      products
-        .filter((p: any) => `${p.code} ${p.name}`.toLowerCase().includes(term))
-        .slice(0, 4)
-        .forEach((p: any) =>
-          hits.push({ type: 'Product', title: `${p.code} — ${p.name}`, sub: p.unit, route: '/products' })
+
+        plans.forEach((p: any) =>
+          items.push({
+            type: 'Plan',
+            title: p.plan_number || 'Plan',
+            sub: `${p.product_name || ''} • Target ${p.target_quantity ?? 0} • ${p.status}`,
+            route: '/production',
+            keywords: `${p.plan_number || ''} ${p.product_name || ''} ${p.status || ''}`.toLowerCase(),
+          })
         );
-      dispatch
-        .filter((d: any) => `${d.dispatch_number} ${d.customer_name || ''}`.toLowerCase().includes(term))
-        .slice(0, 4)
-        .forEach((d: any) =>
-          hits.push({ type: 'Dispatch', title: d.dispatch_number, sub: `${d.customer_name} • ${d.status}`, route: '/dispatch' })
+
+        materials.forEach((m: any) =>
+          items.push({
+            type: 'Material',
+            title: m.name || m.code,
+            sub: `${m.code || ''} • Stock: ${m.current_stock ?? 0} ${m.unit || ''}`,
+            route: '/inventory',
+            keywords: `${m.code || ''} ${m.name || ''} ${m.category || ''} ${m.location || ''}`.toLowerCase(),
+          })
         );
-      setSearchResults(hits);
-    } finally {
-      setSearching(false);
-    }
-  };
+
+        products.forEach((p: any) =>
+          items.push({
+            type: 'Product',
+            title: `${p.code || ''} — ${p.name || ''}`,
+            sub: `Unit: ${p.unit || 'pcs'}`,
+            route: '/products',
+            keywords: `${p.code || ''} ${p.name || ''} ${p.category || ''} ${p.description || ''}`.toLowerCase(),
+          })
+        );
+
+        finishedGoods.forEach((fg: any) =>
+          items.push({
+            type: 'Finished Good',
+            title: fg.product_name || fg.product_id,
+            sub: `Avail: ${fg.available_quantity ?? 0} ${fg.unit || 'pcs'} • ${fg.location || 'Warehouse'}`,
+            route: '/finished-goods',
+            keywords: `${fg.product_name || ''} ${fg.product_code || ''} ${fg.location || ''} ${fg.batch_number || ''}`.toLowerCase(),
+          })
+        );
+
+        maintenance.forEach((mt: any) =>
+          items.push({
+            type: 'Maintenance',
+            title: `${mt.order_number || ''} — ${mt.machine_name || ''}`,
+            sub: `${mt.type || ''} • ${mt.status} • ${mt.issue || ''}`,
+            route: '/maintenance',
+            keywords: `${mt.order_number || ''} ${mt.machine_name || ''} ${mt.issue || ''} ${mt.type || ''} ${mt.status || ''}`.toLowerCase(),
+          })
+        );
+
+        dispatch.forEach((d: any) =>
+          items.push({
+            type: 'Dispatch',
+            title: d.dispatch_number || 'Dispatch',
+            sub: `${d.customer_name || ''} • ${d.product_name || ''} (${d.quantity ?? 0}) • ${d.status}`,
+            route: '/dispatch',
+            keywords: `${d.dispatch_number || ''} ${d.customer_name || ''} ${d.product_name || ''} ${d.vehicle_number || ''} ${d.status || ''}`.toLowerCase(),
+          })
+        );
+
+        customers.forEach((c: any) =>
+          items.push({
+            type: 'Customer',
+            title: c.name,
+            sub: `${c.phone || ''} ${c.address || ''}`.trim() || 'Customer',
+            route: '/dispatch',
+            keywords: `${c.name || ''} ${c.phone || ''} ${c.email || ''} ${c.address || ''}`.toLowerCase(),
+          })
+        );
+
+        suppliers.forEach((s: any) =>
+          items.push({
+            type: 'Supplier',
+            title: s.name,
+            sub: `${s.phone || ''} ${s.email || ''}`.trim() || 'Supplier',
+            route: '/purchase',
+            keywords: `${s.name || ''} ${s.phone || ''} ${s.email || ''}`.toLowerCase(),
+          })
+        );
+
+        purchaseOrders.forEach((po: any) =>
+          items.push({
+            type: 'Purchase',
+            title: po.po_number || 'PO',
+            sub: `${po.supplier_name || ''} • ${po.status || ''}`,
+            route: '/purchase',
+            keywords: `${po.po_number || ''} ${po.supplier_name || ''} ${po.status || ''}`.toLowerCase(),
+          })
+        );
+
+        tasks.forEach((t: any) =>
+          items.push({
+            type: 'Task',
+            title: t.title || 'Task',
+            sub: `${t.category || ''} • ${t.priority || ''} • ${t.status || ''}`,
+            route: '/tasks',
+            keywords: `${t.title || ''} ${t.category || ''} ${t.description || ''} ${t.status || ''}`.toLowerCase(),
+          })
+        );
+
+        NAV_GROUPS.forEach((g) =>
+          g.items.forEach((nav) =>
+            items.push({
+              type: 'Module',
+              title: nav.label,
+              sub: `Open ${g.title} → ${nav.label}`,
+              route: nav.to,
+              keywords: `${nav.label} ${g.title}`.toLowerCase(),
+            })
+          )
+        );
+
+        setSearchIndex(items);
+      } finally {
+        if (active) setSearching(false);
+      }
+    };
+    loadSearchIndex();
+    return () => {
+      active = false;
+    };
+  }, [searchOpen]);
+
+  const searchResults = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return searchIndex
+      .filter((item) => {
+        if (searchCat !== 'All' && item.type !== searchCat) return false;
+        if (!q) return item.type === 'Module';
+        return item.keywords.includes(q);
+      })
+      .slice(0, 25);
+  }, [searchIndex, searchTerm, searchCat]);
 
   const testPing = async (urlToTest: string) => {
     setApiBaseUrl(urlToTest);
@@ -423,18 +585,47 @@ export function Layout() {
       <InstallGuideModal open={guideOpen} onClose={() => setGuideOpen(false)} isIos={isIos} />
 
       {/* Global Search Modal */}
-      <Modal open={searchOpen} title="Global ERP Search" onClose={() => setSearchOpen(false)}>
-        <input
-          autoFocus
-          value={searchTerm}
-          onChange={(e) => runGlobalSearch(e.target.value)}
-          placeholder="Type at least 2 characters (order #, machine, material, product, dispatch)..."
-          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-        />
-        <div className="mt-4 space-y-2">
-          {searching && <div className="text-xs text-slate-500">Searching across collections...</div>}
-          {!searching && searchTerm.length >= 2 && searchResults.length === 0 && (
-            <div className="text-xs text-slate-500">No matching records found.</div>
+      <Modal open={searchOpen} title="Global ERP Search (Ctrl+K)" onClose={() => setSearchOpen(false)} maxWidth="max-w-2xl">
+        <div className="relative">
+          <input
+            autoFocus
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Find person, machine, order, material, customer, supplier, or module..."
+            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 pr-9 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+          />
+          {searchTerm && (
+            <button
+              onClick={() => setSearchTerm('')}
+              className="absolute right-2.5 top-2.5 rounded p-0.5 text-slate-400 hover:text-slate-600"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
+        <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1">
+          {['All', 'Person', 'Machine', 'Order', 'Material', 'Product', 'Dispatch', 'Customer', 'Maintenance', 'Module'].map(
+            (cat) => (
+              <button
+                key={cat}
+                onClick={() => setSearchCat(cat)}
+                className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                  searchCat === cat
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                }`}
+              >
+                {cat}
+              </button>
+            )
+          )}
+        </div>
+
+        <div className="mt-3 max-h-[55vh] space-y-2 overflow-y-auto">
+          {searching && <div className="py-4 text-center text-xs text-slate-500">Loading live records...</div>}
+          {!searching && searchResults.length === 0 && (
+            <div className="py-6 text-center text-xs text-slate-500">No matching records found.</div>
           )}
           {searchResults.map((hit, i) => (
             <button
@@ -443,13 +634,13 @@ export function Layout() {
                 setSearchOpen(false);
                 navigate(hit.route);
               }}
-              className="flex w-full items-center justify-between rounded-xl border border-slate-200 p-3 text-left hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800"
+              className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 text-left hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800"
             >
-              <div>
-                <div className="text-sm font-semibold text-slate-900 dark:text-white">{hit.title}</div>
-                <div className="text-xs text-slate-500">{hit.sub}</div>
+              <div className="min-w-0">
+                <div className="truncate text-sm font-semibold text-slate-900 dark:text-white">{hit.title}</div>
+                <div className="truncate text-xs text-slate-500">{hit.sub}</div>
               </div>
-              <span className="rounded-md bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+              <span className="shrink-0 rounded-md bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-300">
                 {hit.type}
               </span>
             </button>
